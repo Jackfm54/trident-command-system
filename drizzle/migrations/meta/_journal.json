@@ -50,6 +50,13 @@
       "when": 1795987776398,
       "tag": "0006_scope_contacts_access",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795989469575,
+      "tag": "0007_open_running_exercises",
+      "breakpoints": true
     }
   ]
 }
