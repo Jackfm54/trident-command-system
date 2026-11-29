@@ -8,3 +8,7 @@
 - [x] Generar las cuatro escenas con presentador.
 - [x] Unir escenas con subtítulos, logo y música audible.
 - [x] Revisar y entregar el video.
+
+# Ampliación del video de animación LinkedIn
+- [ ] Crear una versión más larga que muestre más capacidades, en inglés y con música.
+- [ ] Revisar y entregar la nueva versión sin reemplazar el original.
