@@ -426,6 +426,7 @@ export type Database = {
         Args: { _unit_id: string; _user_id: string }
         Returns: boolean
       }
+      open_exercise_ids: { Args: never; Returns: string[] }
       set_user_role: {
         Args: {
           _grant: boolean
@@ -434,6 +435,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      shares_exercise_with: { Args: { _other: string }; Returns: boolean }
+      user_exercise_ids: { Args: never; Returns: string[] }
     }
     Enums: {
       app_role: "instructor" | "operator"
