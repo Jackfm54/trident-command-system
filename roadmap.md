@@ -10,5 +10,5 @@
 - [x] Revisar y entregar el video.
 
 # Ampliación del video de animación LinkedIn
-- [ ] Crear una versión más larga que muestre más capacidades, en inglés y con música.
-- [ ] Revisar y entregar la nueva versión sin reemplazar el original.
+- [x] Crear una versión más larga que muestre más capacidades, en inglés y con música.
+- [x] Revisar y entregar la nueva versión sin reemplazar el original.
