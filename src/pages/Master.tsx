@@ -1078,8 +1078,8 @@ export default function Master() {
               >
                 {THREATS.map((t) => (
                   <option
-                    key={translateText(t.platform)}
-                    value={translateText(t.platform)}
+                    key={t.platform}
+                    value={t.platform}
                   >
                     {translateText(PLATFORM_LABEL[t.platform])}
                   </option>
