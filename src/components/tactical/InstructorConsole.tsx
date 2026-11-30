@@ -107,7 +107,7 @@ export function InstructorConsole({ integrated, units, theatreContacts }: Props)
           <button key={d} className={btn(domain === d)} onClick={() => setDomain(d)}>{tr(DLABEL[d])}</button>
         ))}
       </div>
-      <div className="h-[560px]">
+      <div className="w-full min-w-0">
         <TacticalRadar
           ownName={viewUnit ? viewUnit.name : tr("CENTRO DEL EJERCICIO")}
           contacts={shown}
