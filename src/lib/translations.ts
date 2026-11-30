@@ -1688,6 +1688,26 @@ export const translations: Record<string, { en: string; fr: string }> = {
     en: "Exercise created",
     fr: "Exercice créé",
   },
+  "Eliminar ejercicio": {
+    en: "Delete exercise",
+    fr: "Supprimer l’exercice",
+  },
+  "¿Desea eliminar el ejercicio": {
+    en: "Do you want to delete the exercise",
+    fr: "Voulez-vous supprimer l’exercice",
+  },
+  "? También se eliminarán sus buques, puestos y órdenes. Esta acción no se puede deshacer.": {
+    en: "? Its ships, stations and orders will also be deleted. This action cannot be undone.",
+    fr: " ? Ses navires, postes et ordres seront également supprimés. Cette action est irréversible.",
+  },
+  "Ejercicio {0} eliminado": {
+    en: "Exercise {0} deleted",
+    fr: "Exercice {0} supprimé",
+  },
+  "Eliminando...": {
+    en: "Deleting...",
+    fr: "Suppression...",
+  },
   "Escriba el nombre del buque": {
     en: "Enter the ship name",
     fr: "Saisissez le nom du navire",

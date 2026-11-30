@@ -151,6 +151,8 @@ export default function Master() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [exId, setExId] = useState<string | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
+  const [exerciseToDelete, setExerciseToDelete] = useState<Exercise | null>(null);
+  const [deletingExercise, setDeletingExercise] = useState(false);
   const [toDelete, setToDelete] = useState<Unit | null>(null);
   const [toDeleteScn, setToDeleteScn] = useState<Scn | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -353,6 +355,31 @@ export default function Master() {
     setExId(data.id);
     loadExercises();
     toast.success(tr("Ejercicio creado"));
+  };
+
+  const removeExercise = async (exercise: Exercise) => {
+    if (deletingExercise) return;
+    setDeletingExercise(true);
+    const { error } = await supabase
+      .from("exercises")
+      .delete()
+      .eq("id", exercise.id);
+    setDeletingExercise(false);
+    if (error) return toast.error(error.message);
+
+    const remaining = exercises.filter((item) => item.id !== exercise.id);
+    setExercises(remaining);
+    setExerciseToDelete(null);
+    if (exId === exercise.id) {
+      setExId(remaining[0]?.id ?? null);
+      setUnits([]);
+      setMembers([]);
+      setEvents([]);
+      setFleetContacts([]);
+      fcRef.current = [];
+      setShowReport(false);
+    }
+    toast.success(tr("Ejercicio {0} eliminado", exercise.name));
   };
 
   const addUnit = async () => {
@@ -955,21 +982,31 @@ export default function Master() {
         <div className="hud-panel p-3 flex flex-wrap items-center gap-2 print:hidden">
           <span className="hud-label mr-2">{tr("Ejercicios")}</span>
           {exercises.map((e) => (
-            <button
-              key={e.id}
-              onClick={() => {
-                setExId(e.id);
-                setShowReport(false);
-              }}
-              className={`px-3 py-1.5 text-xs font-mono uppercase border ${e.id === exId ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-accent"}`}
-            >
-              {e.name} ·{" "}
-              {e.status === "running"
-                ? tr("EN CURSO")
-                : e.status === "ended"
-                  ? tr("FINALIZADO")
-                  : tr("PLANEACIÓN")}
-            </button>
+            <div key={e.id} className="flex items-stretch">
+              <button
+                onClick={() => {
+                  setExId(e.id);
+                  setShowReport(false);
+                }}
+                className={`px-3 py-1.5 text-xs font-mono uppercase border ${e.id === exId ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-accent"}`}
+              >
+                {e.name} ·{" "}
+                {e.status === "running"
+                  ? tr("EN CURSO")
+                  : e.status === "ended"
+                    ? tr("FINALIZADO")
+                    : tr("PLANEACIÓN")}
+              </button>
+              <button
+                type="button"
+                title={tr("Eliminar ejercicio")}
+                aria-label={`${tr("Eliminar ejercicio")}: ${e.name}`}
+                onClick={() => setExerciseToDelete(e)}
+                className={`px-2 border border-l-0 text-destructive hover:bg-destructive/10 ${e.id === exId ? "border-primary" : "border-border"}`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           ))}
           <div className="ml-auto flex gap-2">
             <Input
@@ -1686,6 +1723,46 @@ export default function Master() {
           </div>
         )}
       </main>
+      <AlertDialog
+        open={!!exerciseToDelete}
+        onOpenChange={(open) => {
+          if (!open && !deletingExercise) setExerciseToDelete(null);
+        }}
+      >
+        <AlertDialogContent className="hud-panel border-primary/60">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-primary">
+              {tr("Eliminar ejercicio")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-mono text-xs">
+              {tr("¿Desea eliminar el ejercicio")}{" "}
+              <span className="text-accent">{exerciseToDelete?.name}</span>
+              {tr(
+                "? También se eliminarán sus buques, puestos y órdenes. Esta acción no se puede deshacer.",
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              className="font-mono"
+              disabled={deletingExercise}
+            >
+              {tr("Cancelar")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="font-mono bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deletingExercise}
+              onClick={(event) => {
+                event.preventDefault();
+                if (exerciseToDelete) removeExercise(exerciseToDelete);
+              }}
+            >
+              {deletingExercise ? tr("Eliminando...") : tr("Eliminar")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
