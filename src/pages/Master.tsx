@@ -465,6 +465,31 @@ export default function Master() {
 
   const setStatus = async (status: "running" | "ended") => {
     if (!ex || !user) return;
+    if (status === "running") {
+      // Fresh start: purge leftover hostile threats from the previous run
+      const sids = Array.from(
+        new Set(
+          [ex.scenario_id, ...unitsRef.current.map((u) => u.scenario_id)].filter(
+            Boolean,
+          ) as string[],
+        ),
+      );
+      if (sids.length)
+        await supabase
+          .from("contacts")
+          .delete()
+          .in("scenario_id", sids)
+          .eq("classification", "hostile")
+          .in("status", ["attacking", "engaged"]);
+      fcRef.current = fcRef.current.filter(
+        (c) =>
+          !(
+            c.classification === "hostile" &&
+            (c.status === "attacking" || c.status === "engaged")
+          ),
+      );
+      setFleetContacts(fcRef.current);
+    }
     await supabase
       .from("exercises")
       .update(
