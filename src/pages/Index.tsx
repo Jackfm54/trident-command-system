@@ -37,7 +37,7 @@ import { TrainingPanel } from "@/components/tactical/TrainingPanel";
 import { UnitLinkBar, UnitLink } from "@/components/tactical/UnitLinkBar";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
-import { attackerSeed, relativeTo, advanceToward } from "@/lib/combatEngine";
+import { attackerSeed, relativeTo, advanceToward, distTo } from "@/lib/combatEngine";
 import {
   isDetected,
   advanceAttacker,
@@ -151,6 +151,7 @@ const Index = () => {
   statsRef.current = stats;
   const simRef = useRef<number | null>(null);
   const contactsRef = useRef<Contact[]>([]);
+  const arrivedRef = useRef<Set<string>>(new Set());
   const displayRef = useRef<Contact[]>([]);
   const weaponsRef = useRef(weapons);
   const sensorsRef = useRef(sensors);
@@ -539,7 +540,9 @@ const Index = () => {
         .select("*")
         .eq("scenario_id", activeScenario);
       if (!alive) return;
-      const fresh = (data ?? []) as Contact[];
+      const fresh = ((data ?? []) as Contact[]).filter(
+        (c) => !arrivedRef.current.has(c.id),
+      );
       setContacts((current) => {
         const localById = new Map(current.map((c) => [c.id, c]));
         return fresh.map((c) => {
@@ -578,6 +581,7 @@ const Index = () => {
         (p) => {
           if (p.eventType === "INSERT") {
             const incoming = p.new as Contact;
+            if (arrivedRef.current.has(incoming.id)) return;
             setContacts((cs) =>
               cs.some((c) => c.id === incoming.id) ? cs : [...cs, incoming],
             );
@@ -723,6 +727,20 @@ const Index = () => {
               ...advanceToward(c, Number(t.pos_x_nm), Number(t.pos_y_nm), 1.5),
             };
           return { ...c, ...advanceContact(c) };
+        }).filter((c) => {
+          const t = c.target_unit_id
+            ? units.find((u) => u.id === c.target_unit_id)
+            : null;
+          if (
+            t &&
+            (c.status === "attacking" || c.status === "engaged") &&
+            distTo(c, Number(t.pos_x_nm), Number(t.pos_y_nm)) <= 0.15
+          ) {
+            // Reached its target: the instructor resolves the damage; hide it here at once
+            arrivedRef.current.add(c.id);
+            return false;
+          }
+          return true;
         });
         contactsRef.current = next;
         setContacts(next);
