@@ -269,7 +269,9 @@ export default function Master() {
         loadExercises,
       )
       .subscribe();
+    const poll = window.setInterval(load, 3000);
     return () => {
+      window.clearInterval(poll);
       supabase.removeChannel(ch);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

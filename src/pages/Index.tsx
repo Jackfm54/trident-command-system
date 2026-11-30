@@ -416,7 +416,9 @@ const Index = () => {
         load,
       )
       .subscribe();
+    const poll = window.setInterval(load, 3000);
     return () => {
+      window.clearInterval(poll);
       supabase.removeChannel(ch);
     };
   }, [exercise?.id]);
