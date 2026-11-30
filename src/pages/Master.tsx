@@ -1328,7 +1328,6 @@ export default function Master() {
                       </span>
                     )}
                   </div>
-                  <FleetPlot units={units} contacts={fleetContacts} />
                 </div>
               )}
 
@@ -1878,99 +1877,3 @@ function PosEditor({
   );
 }
 
-const CLS_COLOR: Record<string, string> = {
-  hostile: "hsl(var(--threat-hostile))",
-  friend: "hsl(var(--threat-friend))",
-  neutral: "hsl(var(--threat-neutral))",
-  suspect: "hsl(var(--primary))",
-};
-
-function FleetPlot({
-  units,
-  contacts,
-}: {
-  units: Unit[];
-  contacts: Contact[];
-}) {
-  useLanguage();
-  const pts = [
-    ...units.map((u) => ({ x: Number(u.pos_x_nm), y: Number(u.pos_y_nm) })),
-    ...contacts.map((c) => toXY(c)),
-  ];
-  const max =
-    Math.max(10, ...pts.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) *
-    1.1;
-  const S = 200 / max;
-  return (
-    <svg
-      viewBox="-210 -210 420 420"
-      className="w-full max-h-[480px] bg-hud-bg/60 border border-border"
-    >
-      {[0.25, 0.5, 0.75, 1].map((k) => (
-        <circle
-          key={k}
-          r={200 * k}
-          fill="none"
-          stroke="hsl(var(--border))"
-          strokeDasharray="2 4"
-        />
-      ))}
-      <line x1={-200} y1={0} x2={200} y2={0} stroke="hsl(var(--border))" />
-      <line x1={0} y1={-200} x2={0} y2={200} stroke="hsl(var(--border))" />
-      <text x={4} y={-192} fontSize="9" fill="hsl(var(--muted-foreground))">
-        {tr("N · radio")} {max.toFixed(0)} NM
-      </text>
-      {contacts.map((c) => {
-        const p = toXY(c);
-        const col =
-          CLS_COLOR[c.classification] ?? "hsl(var(--muted-foreground))";
-        return (
-          <g key={c.id} transform={`translate(${p.x * S},${-p.y * S})`}>
-            <circle r={c.status === "attacking" ? 3.5 : 2.5} fill={col} />
-            {c.status === "attacking" && (
-              <circle
-                r={6}
-                fill="none"
-                stroke={col}
-                className="animate-pulse"
-              />
-            )}
-            <text x={5} y={3} fontSize="7" fill={col}>
-              {c.track_id}
-            </text>
-          </g>
-        );
-      })}
-      {units.map((u) => (
-        <g
-          key={u.id}
-          transform={`translate(${Number(u.pos_x_nm) * S},${-Number(u.pos_y_nm) * S})`}
-        >
-          {u.status === "sunk" ? (
-            <text
-              textAnchor="middle"
-              y={4}
-              fontSize="12"
-              fill="hsl(var(--destructive))"
-            >
-              ✕
-            </text>
-          ) : (
-            <rect
-              x={-5}
-              y={-5}
-              width={10}
-              height={10}
-              fill="none"
-              stroke="hsl(var(--accent))"
-              strokeWidth={2}
-            />
-          )}
-          <text x={8} y={-6} fontSize="9" fill="hsl(var(--accent))">
-            {u.name}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
