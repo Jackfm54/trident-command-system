@@ -1,4 +1,10 @@
 export const translations: Record<string, { en: string; fr: string }> = {
+  "Consola del instructor · visión del ejercicio": { en: "Instructor console · exercise picture", fr: "Console instructeur · vue de l'exercice" },
+  "Teatro completo": { en: "Full theatre", fr: "Théâtre complet" },
+  "CENTRO DEL EJERCICIO": { en: "EXERCISE CENTRE", fr: "CENTRE DE L'EXERCICE" },
+  "Todas": { en: "All", fr: "Toutes" },
+  "buques": { en: "ships", fr: "navires" },
+  "hostiles": { en: "hostiles", fr: "hostiles" },
   "Patrulla Caribe": {
     en: "Caribbean Patrol",
     fr: "Patrouille des Caraïbes",

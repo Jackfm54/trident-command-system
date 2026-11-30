@@ -1,4 +1,5 @@
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { InstructorConsole } from "@/components/tactical/InstructorConsole";
 import {
   t as tr,
   translateText,
@@ -1329,6 +1330,14 @@ export default function Master() {
                   </div>
                   <FleetPlot units={units} contacts={fleetContacts} />
                 </div>
+              )}
+
+              {units.length > 0 && (
+                <InstructorConsole
+                  integrated={ex.mode === "integrated"}
+                  units={units as any}
+                  theatreContacts={fleetContacts}
+                />
               )}
 
               {units.length === 0 && (
