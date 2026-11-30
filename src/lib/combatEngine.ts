@@ -31,6 +31,45 @@ export const IMPACT_DAMAGE: Record<string, number> = {
   "uuv-kamikaze": 30,
 };
 
+export interface UnitDamageState {
+  hull_integrity: number;
+  propulsion: number;
+  power: number;
+  impacts: number;
+  status: string;
+  ammo_pct?: number;
+}
+
+/** Apply one impact to the authoritative unit state without mutating the input. */
+export function applyUnitImpact<T extends UnitDamageState>(
+  unit: T,
+  platformType: string | null,
+): { unit: T; damage: number } {
+  const damage = IMPACT_DAMAGE[platformType ?? ""] ?? 15;
+  const hull = Math.max(0, Number(unit.hull_integrity) - damage);
+  const propulsion = Math.max(0, Number(unit.propulsion) - damage * 0.6);
+  const power = Math.max(0, Number(unit.power) - damage * 0.5);
+  const status =
+    hull <= 0
+      ? "sunk"
+      : hull < 25 ||
+          propulsion <= 0 ||
+          (unit.ammo_pct !== undefined && Number(unit.ammo_pct) <= 1)
+        ? "out_of_action"
+        : "active";
+  return {
+    unit: {
+      ...unit,
+      hull_integrity: hull,
+      propulsion,
+      power,
+      impacts: Number(unit.impacts) + 1,
+      status,
+    },
+    damage,
+  };
+}
+
 type Seed = Omit<Contact, "id" | "created_at" | "updated_at">;
 const r = (a: number, b: number) => a + Math.random() * (b - a);
 

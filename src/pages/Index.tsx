@@ -229,6 +229,27 @@ const Index = () => {
         return;
       }
       setUnit(u);
+      const syncedShip: ShipSystem = {
+        ...shipRef.current,
+        hull_integrity: Number(u.hull_integrity),
+        propulsion: Number(u.propulsion),
+        power: Number(u.power),
+        alert_level: u.alert_level as ShipSystem["alert_level"],
+        cms_status:
+          Number(u.hull_integrity) < 50
+            ? "degraded"
+            : shipRef.current.cms_status,
+      };
+      shipRef.current = syncedShip;
+      setShip(syncedShip);
+      if (Array.isArray(u.weapons) && u.weapons.length)
+        setWeapons(u.weapons as unknown as Weapon[]);
+      setStats((s) => ({
+        ...s,
+        kills: u.kills,
+        impacts: u.impacts,
+        shots: u.shots,
+      }));
       const [{ data: ex }, { data: scn }] = await Promise.all([
         supabase
           .from("exercises")
@@ -280,7 +301,7 @@ const Index = () => {
           }
           const u = p.new as any;
           setUnit(u);
-          if (!isCommandRef.current) {
+          if (!isCommandRef.current || integratedRef.current) {
             setShip((s) => ({
               ...s,
               hull_integrity: Number(u.hull_integrity),
@@ -315,8 +336,34 @@ const Index = () => {
             toast.error(tr("🚨 RAID ordenado por el instructor"));
           if (!isCommandRef.current) return;
           if (cmd.command_type === "reset") rearmRef.current();
-          if (cmd.command_type === "impact" && cmd.payload)
-            applyImpactRef.current(cmd.payload, false);
+          if (cmd.command_type === "impact" && cmd.payload) {
+            if (cmd.payload.applied) {
+              const nextShip = {
+                ...shipRef.current,
+                hull_integrity: Number(cmd.payload.hull_integrity),
+                propulsion: Number(cmd.payload.propulsion),
+                power: Number(cmd.payload.power),
+                cms_status:
+                  Number(cmd.payload.hull_integrity) < 50
+                    ? ("degraded" as const)
+                    : shipRef.current.cms_status,
+              };
+              shipRef.current = nextShip;
+              setShip(nextShip);
+              setStats((s) => ({
+                ...s,
+                impacts: Number(cmd.payload.impacts),
+              }));
+              toast.error(
+                tr(
+                  "💥 IMPACTO · {0} ({1}) −{2}% casco",
+                  cmd.payload.track_id,
+                  cmd.payload.platform_type,
+                  cmd.payload.damage,
+                ),
+              );
+            } else applyImpactRef.current(cmd.payload, false);
+          }
           if (cmd.command_type === "alert" && cmd.payload?.level) {
             setAlertRef.current(cmd.payload.level, true);
             return;
@@ -438,21 +485,28 @@ const Index = () => {
           : s.hull_integrity < 25 || s.propulsion <= 0 || ammo_pct <= 1
             ? "out_of_action"
             : "active";
+      const shared = {
+        alert_level: s.alert_level,
+        kills: st.kills,
+        shots: st.shots,
+        ammo_pct,
+        weapons: ws as any,
+        updated_at: new Date().toISOString(),
+      };
+      // In an integrated exercise the instructor owns hull, impacts and status.
+      const update = integratedRef.current
+        ? shared
+        : {
+            ...shared,
+            hull_integrity: s.hull_integrity,
+            propulsion: s.propulsion,
+            power: s.power,
+            impacts: st.impacts,
+            status,
+          };
       supabase
         .from("exercise_units")
-        .update({
-          hull_integrity: s.hull_integrity,
-          propulsion: s.propulsion,
-          power: s.power,
-          alert_level: s.alert_level,
-          kills: st.kills,
-          impacts: st.impacts,
-          shots: st.shots,
-          ammo_pct,
-          weapons: ws as any,
-          status,
-          updated_at: new Date().toISOString(),
-        })
+        .update(update)
         .eq("id", link.unitId)
         .then();
     }, 2000);
@@ -478,13 +532,31 @@ const Index = () => {
       setEvents([]);
       return;
     }
-    supabase
-      .from("contacts")
-      .select("*")
-      .eq("scenario_id", activeScenario)
-      .then(({ data }) => {
-        setContacts((data ?? []) as Contact[]);
+    let alive = true;
+    const loadContacts = async () => {
+      const { data } = await supabase
+        .from("contacts")
+        .select("*")
+        .eq("scenario_id", activeScenario);
+      if (!alive) return;
+      const fresh = (data ?? []) as Contact[];
+      setContacts((current) => {
+        const localById = new Map(current.map((c) => [c.id, c]));
+        return fresh.map((c) => {
+          const local = localById.get(c.id);
+          return local
+            ? {
+                ...c,
+                range_nm: local.range_nm,
+                bearing: local.bearing,
+                heading: local.heading,
+              }
+            : c;
+        });
       });
+    };
+    loadContacts();
+    const poll = window.setInterval(loadContacts, 3000);
     supabase
       .from("tactical_events")
       .select("*")
@@ -504,9 +576,12 @@ const Index = () => {
           filter: `scenario_id=eq.${activeScenario}`,
         },
         (p) => {
-          if (p.eventType === "INSERT")
-            setContacts((cs) => [...cs, p.new as Contact]);
-          else if (p.eventType === "UPDATE")
+          if (p.eventType === "INSERT") {
+            const incoming = p.new as Contact;
+            setContacts((cs) =>
+              cs.some((c) => c.id === incoming.id) ? cs : [...cs, incoming],
+            );
+          } else if (p.eventType === "UPDATE")
             setContacts((cs) =>
               cs.map((c) =>
                 c.id === (p.new as Contact).id ? (p.new as Contact) : c,
@@ -532,6 +607,8 @@ const Index = () => {
       )
       .subscribe();
     return () => {
+      alive = false;
+      window.clearInterval(poll);
       supabase.removeChannel(ch);
     };
   }, [activeScenario]);

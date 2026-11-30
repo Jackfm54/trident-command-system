@@ -32,7 +32,7 @@ import {
   advanceToward,
   distTo,
   toXY,
-  IMPACT_DAMAGE,
+  applyUnitImpact,
 } from "@/lib/combatEngine";
 import { advanceContact, generateRandomContact } from "@/lib/simulator";
 import { useRef } from "react";
@@ -173,6 +173,7 @@ export default function Master() {
   const [seedTpl, setSeedTpl] = useState("");
   const [fleetContacts, setFleetContacts] = useState<Contact[]>([]);
   const fcRef = useRef<Contact[]>([]);
+  const resolvedImpactIdsRef = useRef<Set<string>>(new Set());
   const unitsRef = useRef<Unit[]>([]);
   const [raid, setRaid] = useState<{ platform: string; count: number }>({
     platform: THREATS[0].platform,
@@ -690,14 +691,31 @@ export default function Master() {
       return;
     }
     const sid = ex.scenario_id;
-    supabase
-      .from("contacts")
-      .select("*")
-      .eq("scenario_id", sid)
-      .then(({ data }) => {
-        fcRef.current = (data ?? []) as Contact[];
-        setFleetContacts(fcRef.current);
-      });
+    let alive = true;
+    const loadTheatre = async () => {
+      const { data } = await supabase
+        .from("contacts")
+        .select("*")
+        .eq("scenario_id", sid);
+      if (!alive) return;
+      const current = new Map(fcRef.current.map((c) => [c.id, c]));
+      fcRef.current = ((data ?? []) as Contact[])
+        .filter((c) => !resolvedImpactIdsRef.current.has(c.id))
+        .map((c) => {
+          const local = current.get(c.id);
+          return local
+            ? {
+                ...c,
+                range_nm: local.range_nm,
+                bearing: local.bearing,
+                heading: local.heading,
+              }
+            : c;
+        });
+      setFleetContacts(fcRef.current);
+    };
+    loadTheatre();
+    const poll = window.setInterval(loadTheatre, 3000);
     const ch = supabase
       .channel(`theatre-${sid}`)
       .on(
@@ -709,9 +727,11 @@ export default function Master() {
           filter: `scenario_id=eq.${sid}`,
         },
         (p) => {
-          if (p.eventType === "INSERT")
-            fcRef.current = [...fcRef.current, p.new as Contact];
-          else if (p.eventType === "DELETE")
+          if (p.eventType === "INSERT") {
+            const incoming = p.new as Contact;
+            if (!fcRef.current.some((c) => c.id === incoming.id))
+              fcRef.current = [...fcRef.current, incoming];
+          } else if (p.eventType === "DELETE")
             fcRef.current = fcRef.current.filter(
               (c) => c.id !== (p.old as any).id,
             );
@@ -733,6 +753,8 @@ export default function Master() {
       .subscribe();
     if (ex.status !== "running")
       return () => {
+        alive = false;
+        window.clearInterval(poll);
         supabase.removeChannel(ch);
       };
     let n = 0;
@@ -774,8 +796,18 @@ export default function Master() {
       }
       fcRef.current = next;
       setFleetContacts(next);
+      const damagedUnits = new Map<string, Unit>();
       for (const { c, u } of impacts) {
-        const dmg = IMPACT_DAMAGE[c.platform_type ?? ""] ?? 15;
+        resolvedImpactIdsRef.current.add(c.id);
+        const current =
+          damagedUnits.get(u.id) ??
+          unitsRef.current.find((unit) => unit.id === u.id) ??
+          u;
+        const { unit: damaged, damage: dmg } = applyUnitImpact(
+          current,
+          c.platform_type,
+        );
+        damagedUnits.set(u.id, damaged);
         supabase.from("contacts").delete().eq("id", c.id).then();
         supabase
           .from("exercise_commands")
@@ -789,6 +821,13 @@ export default function Master() {
               platform_type: c.platform_type,
               domain: c.domain,
               scenario_id: sid,
+              applied: true,
+              damage: dmg,
+              hull_integrity: damaged.hull_integrity,
+              propulsion: damaged.propulsion,
+              power: damaged.power,
+              impacts: damaged.impacts,
+              status: damaged.status,
             },
           })
           .then();
@@ -802,6 +841,28 @@ export default function Master() {
             message: `💥 IMPACTO en ${u.name} · ${c.track_id} (${translateText(c.platform_type)}) · daño ${dmg}%`,
           })
           .then();
+      }
+      if (damagedUnits.size) {
+        const updatedAt = new Date().toISOString();
+        const merged = unitsRef.current.map(
+          (u) => damagedUnits.get(u.id) ?? u,
+        );
+        unitsRef.current = merged;
+        setUnits(merged);
+        damagedUnits.forEach((u) => {
+          supabase
+            .from("exercise_units")
+            .update({
+              hull_integrity: u.hull_integrity,
+              propulsion: u.propulsion,
+              power: u.power,
+              impacts: u.impacts,
+              status: u.status,
+              updated_at: updatedAt,
+            })
+            .eq("id", u.id)
+            .then();
+        });
       }
       if (++n % 2 === 0)
         next.forEach((c) =>
@@ -817,6 +878,8 @@ export default function Master() {
         );
     }, 1500);
     return () => {
+      alive = false;
+      window.clearInterval(poll);
       window.clearInterval(id);
       supabase.removeChannel(ch);
     };

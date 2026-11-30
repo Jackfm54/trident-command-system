@@ -12,3 +12,8 @@
 # Ampliación del video de animación LinkedIn
 - [x] Crear una versión más larga que muestre más capacidades, en inglés y con música.
 - [x] Revisar y entregar la nueva versión sin reemplazar el original.
+
+# Sincronización de ejercicios
+- [ ] Hacer visibles los contactos creados en todas las consolas aunque falle la actualización en vivo.
+- [ ] Guardar el daño y los impactos directamente en cada buque del ejercicio integrado.
+- [ ] Probar la sincronización y el cálculo de daño.
