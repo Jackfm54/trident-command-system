@@ -334,8 +334,8 @@ const Index = () => {
           }
           if (cmd.command_type === "raid")
             toast.error(tr("🚨 RAID ordenado por el instructor"));
-          if (!isCommandRef.current) return;
           if (cmd.command_type === "reset") rearmRef.current();
+          if (!isCommandRef.current) return;
           if (cmd.command_type === "impact" && cmd.payload) {
             if (cmd.payload.applied) {
               const nextShip = {

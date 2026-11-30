@@ -144,3 +144,18 @@ export const INITIAL_SHIP: ShipSystem = {
   cms_status: "nominal",
   alert_level: "yellow",
 };
+
+/** Persist a complete repair even when no console is connected. */
+export function unitRepairState() {
+  return {
+    hull_integrity: INITIAL_SHIP.hull_integrity,
+    propulsion: INITIAL_SHIP.propulsion,
+    power: INITIAL_SHIP.power,
+    status: "active",
+    kills: 0,
+    impacts: 0,
+    shots: 0,
+    ammo_pct: 100,
+    weapons: INITIAL_WEAPONS.map((weapon) => ({ ...weapon, ammo: weapon.max_ammo })),
+  };
+}

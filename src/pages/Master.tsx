@@ -36,6 +36,7 @@ import {
   applyUnitImpact,
 } from "@/lib/combatEngine";
 import { advanceContact, generateRandomContact } from "@/lib/simulator";
+import { unitRepairState } from "@/lib/combatSystems";
 import { useRef } from "react";
 import type { Contact } from "@/types/tactical";
 import { PLATFORM_BY_DOMAIN } from "@/lib/simulator";
@@ -556,7 +557,20 @@ export default function Master() {
 
   const resetUnit = async (u: Unit) => {
     if (!ex || !user) return;
-    await supabase
+    const { data: repaired, error } = await supabase
+      .from("exercise_units")
+      .update({ ...unitRepairState(), updated_at: new Date().toISOString() })
+      .eq("id", u.id)
+      .eq("exercise_id", ex.id)
+      .select("*")
+      .single();
+    if (error || !repaired) {
+      toast.error(error?.message ?? tr("Error"));
+      return;
+    }
+    unitsRef.current = unitsRef.current.map((unit) => unit.id === u.id ? repaired : unit);
+    setUnits((previous) => previous.map((unit) => unit.id === u.id ? repaired : unit));
+    const { error: commandError } = await supabase
       .from("exercise_commands")
       .insert({
         exercise_id: ex.id,
@@ -564,7 +578,8 @@ export default function Master() {
         command_type: "reset",
         created_by: user.id,
       });
-    toast.success(tr("Orden de reparación enviada a {0}", u.name));
+    if (commandError) toast.error(commandError.message);
+    toast.success(tr("{0} reparado · en servicio", u.name));
   };
 
   const saveScenario = async () => {
