@@ -1,3 +1,7 @@
+/**
+ * Enlace de navegación que conserva la referencia del elemento y aplica clases distintas cuando la ruta está activa o pendiente.
+ */
+
 import { NavLink as RouterNavLink, NavLinkProps } from "react-router-dom";
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
@@ -8,6 +12,9 @@ interface NavLinkCompatProps extends Omit<NavLinkProps, "className"> {
   pendingClassName?: string;
 }
 
+/**
+ * Enlace de navegación que conserva la referencia del elemento y aplica clases distintas cuando la ruta está activa o pendiente.
+ */
 const NavLink = forwardRef<HTMLAnchorElement, NavLinkCompatProps>(
   ({ className, activeClassName, pendingClassName, to, ...props }, ref) => {
     return (

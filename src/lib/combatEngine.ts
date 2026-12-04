@@ -1,7 +1,13 @@
+/**
+ * Reglas y geometría del entrenamiento simulado. Las distancias se expresan en NM, velocidades en nudos y tiempo en segundos. En el teatro común x crece al este e y al norte; el daño y la selección de armas son simplificaciones, no parámetros operacionales certificados.
+ */
+
 import { Contact, Domain } from "@/types/tactical";
 import { Sensor, Weapon } from "@/lib/combatSystems";
 
-/** A contact is held only if an online/degraded sensor covering its domain reaches it. */
+/**
+ * Devuelve si algún sensor online/degraded cubre el dominio y distancia del contacto; en degraded usa el 60% de su alcance nominal. No cambia el contacto ni el sensor.
+ */
 export function isDetected(c: Contact, sensors: Sensor[]): boolean {
   const r = c.range_nm ?? 0;
   return sensors.some((s) => {
@@ -12,16 +18,24 @@ export function isDetected(c: Contact, sensors: Sensor[]): boolean {
   });
 }
 
+/**
+ * Devuelve sensores online/degraded compatibles por dominio y alcance nominal. A diferencia de isDetected, esta función NO reduce el alcance de sensores degradados.
+ */
 export function detectingSensors(c: Contact, sensors: Sensor[]) {
   return sensors.filter((s) => (s.status === "online" || s.status === "degraded") && s.domain.includes(c.domain as Domain) && (c.range_nm ?? 0) <= s.range_nm);
 }
 
-/** Inbound attackers steer to own ship and close range (no 0.5nm floor). */
+/**
+ * Recibe contacto y dtSec; calcula aproximación hacia el buque con distancia = nudos × segundos / 3600 y rumbo opuesto a la marcación. Devuelve un parche y no reduce la distancia por debajo de cero.
+ */
 export function advanceAttacker(c: Contact, dtSec: number): Partial<Contact> {
   const dist = ((c.speed_kts ?? 0) * dtSec) / 3600;
   return { heading: ((c.bearing ?? 0) + 180) % 360, range_nm: Math.max(0, (c.range_nm ?? 0) - dist) };
 }
 
+/**
+ * Daño porcentual simulado por plataforma; applyUnitImpact y la consola usan 15 cuando el tipo no está definido.
+ */
 export const IMPACT_DAMAGE: Record<string, number> = {
   "anti-ship-missile": 30,
   "uav-kamikaze": 12,
@@ -31,6 +45,9 @@ export const IMPACT_DAMAGE: Record<string, number> = {
   "uuv-kamikaze": 30,
 };
 
+/**
+ * Recursos y contadores mínimos para calcular daño; ammo_pct opcional permite determinar si la unidad queda fuera de combate.
+ */
 export interface UnitDamageState {
   hull_integrity: number;
   propulsion: number;
@@ -40,7 +57,9 @@ export interface UnitDamageState {
   ammo_pct?: number;
 }
 
-/** Apply one impact to the authoritative unit state without mutating the input. */
+/**
+ * Devuelve una copia de la unidad y el daño por plataforma (15 por defecto): resta daño al casco, 60% a propulsión y 50% a energía, y suma un impacto. Deriva sunk con casco cero y out_of_action con casco menor a 25, propulsión cero o munición ≤ 1%; no guarda en la base de datos.
+ */
 export function applyUnitImpact<T extends UnitDamageState>(
   unit: T,
   platformType: string | null,
@@ -71,8 +90,14 @@ export function applyUnitImpact<T extends UnitDamageState>(
 }
 
 type Seed = Omit<Contact, "id" | "created_at" | "updated_at">;
+/**
+ * Devuelve un número aleatorio uniforme entre a y b para variar las amenazas; no es una fuente de aleatoriedad criptográfica.
+ */
 const r = (a: number, b: number) => a + Math.random() * (b - a);
 
+/**
+ * Plataformas admitidas para atacantes inbound con intervalos de velocidad, distancia y altitud; otras plataformas no crean atacantes con attackerSeed.
+ */
 export const THREATS: { domain: Domain; platform: string; speed: [number, number]; range: [number, number]; alt: [number, number] }[] = [
   { domain: "air", platform: "anti-ship-missile", speed: [550, 750], range: [22, 35], alt: [20, 60] },
   { domain: "air", platform: "uav-kamikaze", speed: [90, 160], range: [10, 20], alt: [200, 1200] },
@@ -81,6 +106,9 @@ export const THREATS: { domain: Domain; platform: string; speed: [number, number
   { domain: "subsurface", platform: "torpedo", speed: [40, 55], range: [4, 8], alt: [-60, -20] },
 ];
 
+/**
+ * Etiquetas españolas de amenazas; el valor platform sigue estable al traducir la presentación.
+ */
 export const PLATFORM_LABEL: Record<string, string> = {
   "anti-ship-missile": "Misil antibuque",
   "uav-kamikaze": "Dron aéreo kamikaze",
@@ -89,6 +117,9 @@ export const PLATFORM_LABEL: Record<string, string> = {
   torpedo: "Torpedo",
 };
 
+/**
+ * Devuelve un atacante hostile/attacking de la plataforma solicitada con velocidad, distancia y altitud aleatorias del catálogo THREATS; devuelve null si la plataforma no existe. No inserta el contacto.
+ */
 export function attackerSeed(scenarioId: string, platform: string): Seed | null {
   const t = THREATS.find((x) => x.platform === platform);
   if (!t) return null;
@@ -110,16 +141,24 @@ export function attackerSeed(scenarioId: string, platform: string): Seed | null 
   } as Seed;
 }
 
+/**
+ * Crea una lista de atacantes aleatorios para el escenario; su cantidad depende de la dificultad y nunca es menor que uno. La persistencia se realiza desde la consola.
+ */
 export function generateAttackWave(scenarioId: string, difficulty: number): Seed[] {
   const n = Math.max(1, Math.round(r(1, 1 + difficulty)));
   return Array.from({ length: n }, () => attackerSeed(scenarioId, THREATS[Math.floor(Math.random() * THREATS.length)].platform)!);
 }
 
+/**
+ * Convierte filas plataforma/cantidad en contactos atacantes, limita cada fila a 0–20 y descarta plataformas no admitidas; devuelve las semillas sin guardarlas.
+ */
 export function waveFromThreats(scenarioId: string, threats: { platform: string; count: number }[]): Seed[] {
   return threats.flatMap((t) => Array.from({ length: Math.min(20, Math.max(0, t.count)) }, () => attackerSeed(scenarioId, t.platform)).filter(Boolean) as Seed[]);
 }
 
-/** TEWA: best weapon = in domain, with ammo, in range; prefers highest pk then longest range margin. */
+/**
+ * Devuelve un arma del dominio, con munición y alcance suficiente, o null. Prefiere no señuelos, mayor pk y, en empate, MENOR alcance nominal; usa señuelos solo si no hay otra candidata.
+ */
 export function pickWeapon(c: Contact, weapons: Weapon[]): Weapon | null {
   const range = c.range_nm ?? 0;
   const cand = weapons.filter((w) => w.domain === c.domain && w.ammo > 0 && w.range_nm >= range && w.type !== "decoy");
@@ -129,26 +168,39 @@ export function pickWeapon(c: Contact, weapons: Weapon[]): Weapon | null {
   return list.sort((a, b) => b.pk - a.pk || a.range_nm - b.range_nm)[0];
 }
 
+/**
+ * Devuelve consumo simulado por disparo: 100 unidades para CIWS, 8 para cañón y 1 para otros tipos.
+ */
 export function ammoCost(w: Weapon) {
   return w.type === "ciws" ? 100 : w.type === "gun" ? 8 : 1;
 }
 
 // ===== Fleet geometry (integrated exercises) =====
 // Reference frame: x = east nm, y = north nm from the exercise centre. Contacts store range/bearing from the centre.
+/**
+ * Convierte marcación/distancia del contacto a { x, y } en NM desde el centro: x al este, y al norte; los valores ausentes se toman como cero.
+ */
 export function toXY(c: { range_nm: number | null; bearing: number | null }) {
   const b = ((c.bearing ?? 0) * Math.PI) / 180;
   const r0 = c.range_nm ?? 0;
   return { x: r0 * Math.sin(b), y: r0 * Math.cos(b) };
 }
+/**
+ * Convierte x este/y norte en NM a distancia y marcación normalizada en [0, 360).
+ */
 export function fromXY(x: number, y: number) {
   return { range_nm: Math.sqrt(x * x + y * y), bearing: ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360 };
 }
-/** Re-express a centre-frame contact as range/bearing from an own-ship position. */
+/**
+ * Devuelve una copia del contacto reexpresado desde la posición (ox, oy); resta esa posición en el plano antes de convertir a marcación/distancia.
+ */
 export function relativeTo<T extends { range_nm: number | null; bearing: number | null }>(c: T, ox: number, oy: number): T {
   const p = toXY(c);
   return { ...c, ...fromXY(p.x - ox, p.y - oy) };
 }
-/** Move a centre-frame contact toward a target point. */
+/**
+ * Avanza el contacto hacia (tx, ty) usando su velocidad y dtSec, sin sobrepasar el objetivo; devuelve un parche con marcación, distancia y rumbo.
+ */
 export function advanceToward(c: Contact, tx: number, ty: number, dtSec: number): Partial<Contact> {
   const p = toXY(c);
   const dx = tx - p.x, dy = ty - p.y;
@@ -158,11 +210,16 @@ export function advanceToward(c: Contact, tx: number, ty: number, dtSec: number)
   const n = fromXY(p.x + dx * k, p.y + dy * k);
   return { ...n, heading: ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360 };
 }
+/**
+ * Devuelve la distancia en NM entre la posición del contacto y el objetivo (tx, ty) en el marco del centro.
+ */
 export function distTo(c: Contact, tx: number, ty: number) {
   const p = toXY(c);
   return Math.hypot(tx - p.x, ty - p.y);
 }
-/** Attacker seed placed around a target ship (centre frame). */
+/**
+ * Crea una semilla atacante alrededor del buque situado en (ux, uy), la convierte al marco común y asigna target_unit_id; devuelve null para plataforma desconocida.
+ */
 export function attackerSeedAt(scenarioId: string, platform: string, unitId: string, ux: number, uy: number): Seed | null {
   const s = attackerSeed(scenarioId, platform);
   if (!s) return null;

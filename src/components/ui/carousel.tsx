@@ -1,3 +1,10 @@
+/**
+ * Carrusel con navegación y estado compartido · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -28,6 +35,9 @@ type CarouselContextProps = {
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null);
 
+/**
+ * Devuelve contexto y controles del carrusel; lanza error si no está dentro de Carousel.
+ */
 function useCarousel() {
   const context = React.useContext(CarouselContext);
 
@@ -38,6 +48,9 @@ function useCarousel() {
   return context;
 }
 
+/**
+ * Configura Embla según orientación y opciones, comparte su API, estado de navegación y controles con los hijos; conecta eventos y manejo de flechas.
+ */
 const Carousel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & CarouselProps>(
   ({ orientation = "horizontal", opts, setApi, plugins, className, children, ...props }, ref) => {
     const [carouselRef, api] = useEmblaCarousel(
@@ -50,6 +63,9 @@ const Carousel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
     const [canScrollPrev, setCanScrollPrev] = React.useState(false);
     const [canScrollNext, setCanScrollNext] = React.useState(false);
 
+    /**
+     * Actualiza si Embla puede avanzar o retroceder al cambiar la diapositiva; si aún no existe API no hace nada.
+     */
     const onSelect = React.useCallback((api: CarouselApi) => {
       if (!api) {
         return;
@@ -59,14 +75,23 @@ const Carousel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
       setCanScrollNext(api.canScrollNext());
     }, []);
 
+    /**
+     * Solicita a la API del carrusel desplazarse al elemento anterior si ya existe.
+     */
     const scrollPrev = React.useCallback(() => {
       api?.scrollPrev();
     }, [api]);
 
+    /**
+     * Solicita a la API del carrusel desplazarse al siguiente elemento si ya existe.
+     */
     const scrollNext = React.useCallback(() => {
       api?.scrollNext();
     }, [api]);
 
+    /**
+     * Reconoce flechas izquierda/derecha, evita la acción predeterminada y solicita el desplazamiento del carrusel.
+     */
     const handleKeyDown = React.useCallback(
       (event: React.KeyboardEvent<HTMLDivElement>) => {
         if (event.key === "ArrowLeft") {
@@ -80,6 +105,9 @@ const Carousel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
       [scrollPrev, scrollNext],
     );
 
+    /**
+     * Entrega la API de Embla al consumidor cuando ambas referencias existen.
+     */
     React.useEffect(() => {
       if (!api || !setApi) {
         return;
@@ -88,6 +116,9 @@ const Carousel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
       setApi(api);
     }, [api, setApi]);
 
+    /**
+     * Actualiza controles al seleccionar o reinicializar el carrusel y desconecta el listener de selección en la limpieza.
+     */
     React.useEffect(() => {
       if (!api) {
         return;
@@ -131,6 +162,9 @@ const Carousel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
 );
 Carousel.displayName = "Carousel";
 
+/**
+ * Dibuja el contenido asociado con estilos y propiedades recibidas.
+ */
 const CarouselContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
     const { carouselRef, orientation } = useCarousel();
@@ -148,6 +182,9 @@ const CarouselContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
 );
 CarouselContent.displayName = "CarouselContent";
 
+/**
+ * Dibuja una opción/elemento con estilos y estado recibidos; su acción se delega al consumidor.
+ */
 const CarouselItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
     const { orientation } = useCarousel();
@@ -165,6 +202,9 @@ const CarouselItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLD
 );
 CarouselItem.displayName = "CarouselItem";
 
+/**
+ * Carrusel con navegación y estado compartido: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const CarouselPrevious = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Button>>(
   ({ className, variant = "outline", size = "icon", ...props }, ref) => {
     const { orientation, scrollPrev, canScrollPrev } = useCarousel();
@@ -193,6 +233,9 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, React.ComponentProp
 );
 CarouselPrevious.displayName = "CarouselPrevious";
 
+/**
+ * Carrusel con navegación y estado compartido: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const CarouselNext = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Button>>(
   ({ className, variant = "outline", size = "icon", ...props }, ref) => {
     const { orientation, scrollNext, canScrollNext } = useCarousel();

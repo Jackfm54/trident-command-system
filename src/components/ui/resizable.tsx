@@ -1,8 +1,18 @@
+/**
+ * Paneles redimensionables · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import { GripVertical } from "lucide-react";
 import * as ResizablePrimitive from "react-resizable-panels";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Agrupa paneles de la biblioteca de redimensionado y aplica disposición horizontal/vertical recibida en props.
+ */
 const ResizablePanelGroup = ({ className, ...props }: React.ComponentProps<typeof ResizablePrimitive.PanelGroup>) => (
   <ResizablePrimitive.PanelGroup
     className={cn("flex h-full w-full data-[panel-group-direction=vertical]:flex-col", className)}
@@ -10,8 +20,14 @@ const ResizablePanelGroup = ({ className, ...props }: React.ComponentProps<typeo
   />
 );
 
+/**
+ * Paneles redimensionables: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const ResizablePanel = ResizablePrimitive.Panel;
 
+/**
+ * Dibuja el separador de arrastre entre paneles con un icono opcional withHandle; la biblioteca resuelve el redimensionado.
+ */
 const ResizableHandle = ({
   withHandle,
   className,

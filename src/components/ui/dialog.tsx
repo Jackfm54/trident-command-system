@@ -1,17 +1,39 @@
+/**
+ * Ventana modal · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Ventana modal: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const Dialog = DialogPrimitive.Root;
 
+/**
+ * Dibuja o reexporta el control que abre/activa el contenido asociado.
+ */
 const DialogTrigger = DialogPrimitive.Trigger;
 
+/**
+ * Reexporta el portal que monta contenido fuera de la jerarquía visual del padre, sin crear una ventana de navegador.
+ */
 const DialogPortal = DialogPrimitive.Portal;
 
+/**
+ * Dibuja o reexporta el control que cierra el contenido asociado.
+ */
 const DialogClose = DialogPrimitive.Close;
 
+/**
+ * Dibuja la capa que cubre el fondo mientras la ventana está abierta.
+ */
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
@@ -27,6 +49,9 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/**
+ * Dibuja el contenido asociado con estilos y propiedades recibidas.
+ */
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
@@ -51,16 +76,25 @@ const DialogContent = React.forwardRef<
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+/**
+ * Agrupa las etiquetas o títulos de cabecera con espaciado común.
+ */
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className)} {...props} />
 );
 DialogHeader.displayName = "DialogHeader";
 
+/**
+ * Agrupa el contenido inferior y las acciones con disposición adaptable.
+ */
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)} {...props} />
 );
 DialogFooter.displayName = "DialogFooter";
 
+/**
+ * Dibuja el título del contenido con su estilo y semántica de accesibilidad.
+ */
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
@@ -73,6 +107,9 @@ const DialogTitle = React.forwardRef<
 ));
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 
+/**
+ * Dibuja el texto descriptivo del contenido con el estilo compartido.
+ */
 const DialogDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>

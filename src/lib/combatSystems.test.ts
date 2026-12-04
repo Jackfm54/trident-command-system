@@ -1,3 +1,7 @@
+/**
+ * Pruebas de reparación: comprueban recursos completos, contadores reiniciados y copias de armas independientes del catálogo inicial.
+ */
+
 import { describe, expect, it } from "vitest";
 import { INITIAL_WEAPONS, unitRepairState } from "./combatSystems";
 

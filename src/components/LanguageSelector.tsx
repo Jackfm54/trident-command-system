@@ -1,3 +1,7 @@
+/**
+ * Selector de español, inglés y francés conectado al catálogo compartido; cambia la presentación sin reescribir los datos del ejercicio.
+ */
+
 import { Languages } from "lucide-react";
 import {
   Select,
@@ -8,6 +12,9 @@ import {
 } from "@/components/ui/select";
 import { parseLanguage, useLanguage } from "@/lib/i18n";
 
+/**
+ * Devuelve el selector de tres idiomas; valida la opción y cambia la preferencia compartida mediante setLanguage.
+ */
 export function LanguageSelector() {
   const { language, setLanguage } = useLanguage();
   const label =

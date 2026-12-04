@@ -1,9 +1,19 @@
+/**
+ * Entrada de código por casillas · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import { OTPInput, OTPInputContext } from "input-otp";
 import { Dot } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Entrada de código por casillas: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const InputOTP = React.forwardRef<React.ElementRef<typeof OTPInput>, React.ComponentPropsWithoutRef<typeof OTPInput>>(
   ({ className, containerClassName, ...props }, ref) => (
     <OTPInput
@@ -16,11 +26,17 @@ const InputOTP = React.forwardRef<React.ElementRef<typeof OTPInput>, React.Compo
 );
 InputOTP.displayName = "InputOTP";
 
+/**
+ * Agrupa opciones relacionadas según el control de la biblioteca.
+ */
 const InputOTPGroup = React.forwardRef<React.ElementRef<"div">, React.ComponentPropsWithoutRef<"div">>(
   ({ className, ...props }, ref) => <div ref={ref} className={cn("flex items-center", className)} {...props} />,
 );
 InputOTPGroup.displayName = "InputOTPGroup";
 
+/**
+ * Lee la casilla index del contexto OTP y dibuja su carácter, estado activo y cursor simulado; debe estar dentro del proveedor OTP.
+ */
 const InputOTPSlot = React.forwardRef<
   React.ElementRef<"div">,
   React.ComponentPropsWithoutRef<"div"> & { index: number }
@@ -49,6 +65,9 @@ const InputOTPSlot = React.forwardRef<
 });
 InputOTPSlot.displayName = "InputOTPSlot";
 
+/**
+ * Dibuja una separación visual entre opciones o elementos.
+ */
 const InputOTPSeparator = React.forwardRef<React.ElementRef<"div">, React.ComponentPropsWithoutRef<"div">>(
   ({ ...props }, ref) => (
     <div ref={ref} role="separator" {...props}>

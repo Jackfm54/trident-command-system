@@ -1,3 +1,7 @@
+/**
+ * Presenta los eventos recibidos y prepara su impresión en el idioma elegido; no consulta ni guarda eventos por sí mismo.
+ */
+
 import {
   t as tr,
   translateText,
@@ -8,6 +12,9 @@ import {
 import { TacticalEvent } from "@/types/tactical";
 import { Printer } from "lucide-react";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   events: TacticalEvent[];
   title?: string;
@@ -19,14 +26,23 @@ const sevColor: Record<string, string> = {
   critical: "text-destructive",
 };
 
+/**
+ * Escapa &, <, > y comillas antes de insertar texto de eventos o nombres en el HTML de impresión; devuelve texto, no marcado ejecutable.
+ */
 const esc = (s: string) =>
   s.replace(
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c,
   );
 
+/**
+ * Presenta los eventos recibidos y prepara su impresión en el idioma elegido; no consulta ni guarda eventos por sí mismo.
+ */
 export function EventLog({ events, title = "SISTEMA TCM POSEIDÓN" }: Props) {
   useLanguage();
+  /**
+   * Abre una ventana con los eventos recibidos ordenados de antiguo a nuevo, escapados y localizados; su onload solicita imprimir. No amplía la consulta ni descarga eventos adicionales.
+   */
   const print = () => {
     const w = window.open("", "_blank");
     if (!w) return;

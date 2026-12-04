@@ -1,14 +1,33 @@
+/**
+ * Ayuda breve al señalar o enfocar · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Comparte el contexto requerido por los controles de esta familia.
+ */
 const TooltipProvider = TooltipPrimitive.Provider;
 
+/**
+ * Ayuda breve al señalar o enfocar: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const Tooltip = TooltipPrimitive.Root;
 
+/**
+ * Dibuja o reexporta el control que abre/activa el contenido asociado.
+ */
 const TooltipTrigger = TooltipPrimitive.Trigger;
 
+/**
+ * Dibuja el contenido asociado con estilos y propiedades recibidas.
+ */
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>

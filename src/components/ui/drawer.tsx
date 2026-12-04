@@ -1,19 +1,41 @@
+/**
+ * Panel deslizable de Vaul · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Configura el panel deslizable de Vaul y si escala el fondo mediante shouldScaleBackground; pasa apertura y eventos recibidos.
+ */
 const Drawer = ({ shouldScaleBackground = true, ...props }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
   <DrawerPrimitive.Root shouldScaleBackground={shouldScaleBackground} {...props} />
 );
 Drawer.displayName = "Drawer";
 
+/**
+ * Dibuja o reexporta el control que abre/activa el contenido asociado.
+ */
 const DrawerTrigger = DrawerPrimitive.Trigger;
 
+/**
+ * Reexporta el portal que monta contenido fuera de la jerarquía visual del padre, sin crear una ventana de navegador.
+ */
 const DrawerPortal = DrawerPrimitive.Portal;
 
+/**
+ * Dibuja o reexporta el control que cierra el contenido asociado.
+ */
 const DrawerClose = DrawerPrimitive.Close;
 
+/**
+ * Dibuja la capa que cubre el fondo mientras la ventana está abierta.
+ */
 const DrawerOverlay = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Overlay>
@@ -22,6 +44,9 @@ const DrawerOverlay = React.forwardRef<
 ));
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 
+/**
+ * Dibuja el contenido asociado con estilos y propiedades recibidas.
+ */
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
@@ -43,16 +68,25 @@ const DrawerContent = React.forwardRef<
 ));
 DrawerContent.displayName = "DrawerContent";
 
+/**
+ * Agrupa las etiquetas o títulos de cabecera con espaciado común.
+ */
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn("grid gap-1.5 p-4 text-center sm:text-left", className)} {...props} />
 );
 DrawerHeader.displayName = "DrawerHeader";
 
+/**
+ * Agrupa el contenido inferior y las acciones con disposición adaptable.
+ */
 const DrawerFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn("mt-auto flex flex-col gap-2 p-4", className)} {...props} />
 );
 DrawerFooter.displayName = "DrawerFooter";
 
+/**
+ * Dibuja el título del contenido con su estilo y semántica de accesibilidad.
+ */
 const DrawerTitle = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
@@ -65,6 +99,9 @@ const DrawerTitle = React.forwardRef<
 ));
 DrawerTitle.displayName = DrawerPrimitive.Title.displayName;
 
+/**
+ * Dibuja el texto descriptivo del contenido con el estilo compartido.
+ */
 const DrawerDescription = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Description>

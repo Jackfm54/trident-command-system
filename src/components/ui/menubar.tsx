@@ -1,19 +1,44 @@
+/**
+ * Barra de menús · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import * as MenubarPrimitive from "@radix-ui/react-menubar";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Barra de menús: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const MenubarMenu = MenubarPrimitive.Menu;
 
+/**
+ * Agrupa opciones relacionadas según el control de la biblioteca.
+ */
 const MenubarGroup = MenubarPrimitive.Group;
 
+/**
+ * Reexporta el portal que monta contenido fuera de la jerarquía visual del padre, sin crear una ventana de navegador.
+ */
 const MenubarPortal = MenubarPrimitive.Portal;
 
+/**
+ * Barra de menús: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const MenubarSub = MenubarPrimitive.Sub;
 
+/**
+ * Agrupa opciones relacionadas según el control de la biblioteca.
+ */
 const MenubarRadioGroup = MenubarPrimitive.RadioGroup;
 
+/**
+ * Barra de menús: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const Menubar = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Root>
@@ -26,6 +51,9 @@ const Menubar = React.forwardRef<
 ));
 Menubar.displayName = MenubarPrimitive.Root.displayName;
 
+/**
+ * Dibuja o reexporta el control que abre/activa el contenido asociado.
+ */
 const MenubarTrigger = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Trigger>
@@ -41,6 +69,9 @@ const MenubarTrigger = React.forwardRef<
 ));
 MenubarTrigger.displayName = MenubarPrimitive.Trigger.displayName;
 
+/**
+ * Dibuja el control que abre un submenú con su flecha indicadora.
+ */
 const MenubarSubTrigger = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.SubTrigger>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.SubTrigger> & {
@@ -62,6 +93,9 @@ const MenubarSubTrigger = React.forwardRef<
 ));
 MenubarSubTrigger.displayName = MenubarPrimitive.SubTrigger.displayName;
 
+/**
+ * Dibuja las opciones de un submenú usando posición y estado de apertura de la biblioteca.
+ */
 const MenubarSubContent = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.SubContent>
@@ -77,6 +111,9 @@ const MenubarSubContent = React.forwardRef<
 ));
 MenubarSubContent.displayName = MenubarPrimitive.SubContent.displayName;
 
+/**
+ * Dibuja el contenido asociado con estilos y propiedades recibidas.
+ */
 const MenubarContent = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Content>
@@ -97,6 +134,9 @@ const MenubarContent = React.forwardRef<
 ));
 MenubarContent.displayName = MenubarPrimitive.Content.displayName;
 
+/**
+ * Dibuja una opción/elemento con estilos y estado recibidos; su acción se delega al consumidor.
+ */
 const MenubarItem = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Item> & {
@@ -115,6 +155,9 @@ const MenubarItem = React.forwardRef<
 ));
 MenubarItem.displayName = MenubarPrimitive.Item.displayName;
 
+/**
+ * Dibuja una opción marcable con indicador de selección; checked y eventos proceden del consumidor.
+ */
 const MenubarCheckboxItem = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.CheckboxItem>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.CheckboxItem>
@@ -138,6 +181,9 @@ const MenubarCheckboxItem = React.forwardRef<
 ));
 MenubarCheckboxItem.displayName = MenubarPrimitive.CheckboxItem.displayName;
 
+/**
+ * Dibuja una opción de selección única con indicador, pasando valor y eventos al control Radix.
+ */
 const MenubarRadioItem = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.RadioItem>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.RadioItem>
@@ -160,6 +206,9 @@ const MenubarRadioItem = React.forwardRef<
 ));
 MenubarRadioItem.displayName = MenubarPrimitive.RadioItem.displayName;
 
+/**
+ * Dibuja la etiqueta del grupo o campo.
+ */
 const MenubarLabel = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.Label>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Label> & {
@@ -174,6 +223,9 @@ const MenubarLabel = React.forwardRef<
 ));
 MenubarLabel.displayName = MenubarPrimitive.Label.displayName;
 
+/**
+ * Dibuja una separación visual entre opciones o elementos.
+ */
 const MenubarSeparator = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Separator>
@@ -182,6 +234,9 @@ const MenubarSeparator = React.forwardRef<
 ));
 MenubarSeparator.displayName = MenubarPrimitive.Separator.displayName;
 
+/**
+ * Muestra el texto de un atajo junto a una opción; no registra ese atajo.
+ */
 const MenubarShortcut = ({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
   return <span className={cn("ml-auto text-xs tracking-widest text-muted-foreground", className)} {...props} />;
 };

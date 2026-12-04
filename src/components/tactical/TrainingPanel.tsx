@@ -1,7 +1,14 @@
+/**
+ * Controles de ataque simulado, defensa automática, intensidad y reparación, con estadísticas recibidas del padre. Los callbacks no se resuelven dentro del panel.
+ */
+
 import { t as tr, useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Swords, ShieldCheck, RotateCcw } from "lucide-react";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   training: boolean;
   autoDefense: boolean;
@@ -15,6 +22,9 @@ interface Props {
   onRearm: () => void;
 }
 
+/**
+ * Controles de ataque simulado, defensa automática, intensidad y reparación, con estadísticas recibidas del padre. Los callbacks no se resuelven dentro del panel.
+ */
 export function TrainingPanel({
   training,
   autoDefense,

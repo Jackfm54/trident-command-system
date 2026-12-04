@@ -17,3 +17,8 @@
 - [x] Hacer visibles los contactos creados en todas las consolas aunque falle la actualización en vivo.
 - [x] Guardar el daño y los impactos directamente en cada buque del ejercicio integrado.
 - [x] Probar la sincronización y el cálculo de daño.
+
+# Explicaciones dentro del código
+- [x] Explicar archivos, funciones y flujos de la aplicación mediante comentarios en español.
+- [x] Documentar controles compartidos, configuración y servicios sin modificar archivos generados.
+- [x] Comprobar que los comentarios no cambian el comportamiento y ejecutar las pruebas existentes.

@@ -1,3 +1,7 @@
+/**
+ * Lee una imagen, solicita análisis visual remoto y muestra detecciones, cuadros y correlaciones. Solo modifica un contacto cuando el padre atiende Aplicar; no conecta cámaras navales ni ejecuta YOLO local.
+ */
+
 import { t as tr, useLanguage } from "@/lib/i18n";
 import { useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -16,6 +20,9 @@ import {
   AlertTriangle,
 } from "lucide-react";
 
+/**
+ * Detección propuesta por la IA visual: clase, confianza 0–1, amenaza 0–10, rasgos y cuadro normalizado [x,y,w,h]; puede sugerir un track_id.
+ */
 interface Detection {
   label: string;
   domain: "air" | "surface" | "subsurface" | "electronic";
@@ -33,6 +40,9 @@ interface Detection {
   recommended_action: string;
 }
 
+/**
+ * Reporte visual con resumen, detecciones, nivel de amenaza y condición sugerida; no constituye una orden automática.
+ */
 interface VisualReport {
   scene_summary: string;
   sea_state?: string;
@@ -41,6 +51,9 @@ interface VisualReport {
   recommended_alert_condition: "white" | "yellow" | "red";
 }
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   contacts: Contact[];
   onSelectTrack?: (id: string) => void;
@@ -56,6 +69,9 @@ const CLASS_COLOR: Record<string, string> = {
   assumed_friend: "text-green-400 border-green-400",
 };
 
+/**
+ * Etiquetas de sensor visual enviadas como contexto a la IA; seleccionar una no conecta un equipo físico.
+ */
 const SENSORS = [
   "EO/IR Bow",
   "EO/IR Mast",
@@ -64,6 +80,9 @@ const SENSORS = [
   "Periscope EO",
 ];
 
+/**
+ * Lee una imagen, solicita análisis visual remoto y muestra detecciones, cuadros y correlaciones. Solo modifica un contacto cuando el padre atiende Aplicar; no conecta cámaras navales ni ejecuta YOLO local.
+ */
 export function VisualIntelPanel({
   contacts,
   onSelectTrack,
@@ -78,6 +97,9 @@ export function VisualIntelPanel({
   const [sensor, setSensor] = useState(SENSORS[0]);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  /**
+   * Lee el archivo con FileReader como URL de datos, conserva MIME/base64 para la petición y borra el reporte anterior; no sube la imagen hasta pulsar Analizar.
+   */
   const handleFile = (f: File) => {
     setReport(null);
     const reader = new FileReader();
@@ -90,6 +112,9 @@ export function VisualIntelPanel({
     reader.readAsDataURL(f);
   };
 
+  /**
+   * Envía imagen, sensor y resumen de contactos a visual-detect y muestra el reporte recibido. Maneja espera y errores; no aplica automáticamente la clasificación a los contactos.
+   */
   const analyze = async () => {
     if (!imgB64) {
       toast.warning(tr("Carga una imagen del sensor primero"));

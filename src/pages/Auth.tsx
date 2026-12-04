@@ -1,3 +1,7 @@
+/**
+ * Pantalla de ingreso y registro. Envía credenciales al servicio de autenticación; el registro solicita confirmación por correo y no concede permisos de instructor desde esta pantalla.
+ */
+
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { t as tr, useLanguage } from "@/lib/i18n";
 import logoAsset from "@/assets/poseidon.jpeg.asset.json";
@@ -9,6 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
+/**
+ * Devuelve el formulario de ingreso o registro y redirige a la consola cuando ya existe un usuario conectado.
+ */
 export default function Auth() {
   useLanguage();
   const { user, loading } = useAuth();
@@ -20,6 +27,9 @@ export default function Auth() {
 
   if (!loading && user) return <Navigate to="/" replace />;
 
+  /**
+   * Evita el envío HTML del formulario y solicita ingreso con correo/contraseña o registro con nombre. Muestra errores, solicita confirmación de correo al registrar y libera el indicador busy al finalizar.
+   */
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);

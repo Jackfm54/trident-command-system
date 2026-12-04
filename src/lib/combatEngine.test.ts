@@ -1,3 +1,7 @@
+/**
+ * Pruebas del daño: verifican un misil antibuque, un torpedo que hunde la unidad y la acumulación de impactos sin modificar el objeto original.
+ */
+
 import { describe, expect, it } from "vitest";
 import { applyUnitImpact } from "./combatEngine";
 

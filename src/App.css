@@ -1,3 +1,9 @@
+/**
+ * Estilos heredados de la plantilla de inicio para root, logotipos y tarjetas.
+ * La aplicación actual carga src/index.css desde main.tsx; App.tsx no importa este archivo.
+ * Estas reglas no son el tema táctico principal ni afectan al motor de simulación.
+ */
+
 #root {
   max-width: 1280px;
   margin: 0 auto;

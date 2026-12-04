@@ -1,3 +1,7 @@
+/**
+ * Servicio HTTP de análisis visual: recibe imagen base64, sensor y contactos; devuelve detecciones y correlaciones sugeridas. Usa Gemini 2.5 Pro por Lovable AI Gateway, no un detector YOLO local ni vídeo en vivo. Necesita internet y una clave privada del entorno.
+ */
+
 // Visual detection + contact correlation via Lovable AI Gateway (Gemini 2.5 Pro vision)
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -5,6 +9,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+/**
+ * Atiende análisis visual HTTP y la consulta CORS OPTIONS.
+ * Entrada: imagen base64 y contexto opcional; salida: reporte JSON de detecciones.
+ * No guarda imágenes ni cambia la clasificación de contactos: Aplicar lo decide la pantalla padre.
+ */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -21,10 +30,12 @@ Deno.serve(async (req) => {
 
     const dataUrl = `data:${mime_type ?? "image/jpeg"};base64,${image_base64}`;
 
+    // Limita el contexto a 30 pistas para correlacionar detecciones sin enviar todo el ejercicio.
     const tracksSummary = contacts.slice(0, 30).map((c: any) =>
       `${c.track_id} | dom=${c.domain} | brg=${Math.round(c.bearing ?? 0)}° rng=${(c.range_nm ?? 0).toFixed(1)}nm spd=${Math.round(c.speed_kts ?? 0)}kt hdg=${Math.round(c.heading ?? 0)}° class=${c.classification} type=${c.platform_type ?? "?"}`
     ).join("\n");
 
+    // Describe al modelo qué observar; estas sugerencias de entrenamiento no controlan sistemas reales.
     const systemPrompt = `Eres un OPERADOR DE INTELIGENCIA VISUAL NAVAL en un CMS Aegis-class. Analizas imágenes de sensores ${sensor} (EO/IR/SAR) montados en una fragata. 
 Tu misión:
 1) DETECCIÓN: identifica TODAS las plataformas visibles (buques de guerra, mercantes, pesqueros, aeronaves, helos, UAV/loitering munitions, USV/UUV, misiles, periscopios, estela/wake).
@@ -40,6 +51,7 @@ ${tracksSummary || "(ninguno)"}
 
 Analiza la imagen adjunta. Detecta todos los contactos visibles y correlaciona con los tracks listados.`;
 
+    // Contrato del reporte estructurado: resumen, detecciones, confianza, cuadro normalizado y amenaza.
     const tools = [{
       type: "function",
       function: {
@@ -86,6 +98,7 @@ Analiza la imagen adjunta. Detecta todos los contactos visibles y correlaciona c
       },
     }];
 
+    // Envía texto e imagen a Gemini por el servicio remoto; requiere red y consume uso de IA.
     const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -109,6 +122,7 @@ Analiza la imagen adjunta. Detecta todos los contactos visibles y correlaciona c
       }),
     });
 
+    // Distingue límite de solicitudes, créditos agotados y errores del proveedor.
     if (!aiResp.ok) {
       const t = await aiResp.text();
       console.error("AI gateway error", aiResp.status, t);
@@ -119,6 +133,7 @@ Analiza la imagen adjunta. Detecta todos los contactos visibles y correlaciona c
 
     const data = await aiResp.json();
     const call = data?.choices?.[0]?.message?.tool_calls?.[0];
+    // Lee el reporte de la herramienta; si no se obtuvo un reporte devuelve error, no datos inventados.
     const args = call?.function?.arguments ? JSON.parse(call.function.arguments) : null;
     if (!args) {
       return new Response(JSON.stringify({ error: "Sin tool_call de la IA", raw: data }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });

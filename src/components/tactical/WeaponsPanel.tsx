@@ -1,3 +1,7 @@
+/**
+ * Lista armas por dominio con munición y alcance; comunica la selección al padre y deshabilita armas vacías.
+ */
+
 import { t as tr, translateText, useLanguage } from "@/lib/i18n";
 import { Weapon } from "@/lib/combatSystems";
 import { Domain, DOMAIN_META } from "@/types/tactical";
@@ -16,12 +20,18 @@ const ICON: Record<
   rocket: Bomb,
 };
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   weapons: Weapon[];
   filter?: Domain | "all";
   onSelect?: (w: Weapon) => void;
 }
 
+/**
+ * Lista armas por dominio con munición y alcance; comunica la selección al padre y deshabilita armas vacías.
+ */
 export function WeaponsPanel({ weapons, filter = "all", onSelect }: Props) {
   useLanguage();
   const list =

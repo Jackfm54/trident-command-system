@@ -1,3 +1,10 @@
+/**
+ * Configuración del servidor de desarrollo y empaquetado de la aplicación React.
+ * server define dirección/puerto y HMR; optimizeDeps adelanta dependencias de uso frecuente;
+ * plugins activa React y el etiquetado de vista previa solo en desarrollo; resolve.alias
+ * permite importar desde @/ y dedupe evita copias incompatibles de React y Query.
+ */
+
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";

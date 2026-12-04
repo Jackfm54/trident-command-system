@@ -1,3 +1,10 @@
+/**
+ * Conecta utilidades Tailwind con los tokens del tema definidos en src/index.css.
+ * content indica qué archivos se inspeccionan para generar clases; theme.container organiza
+ * el ancho de las pantallas; extend.colors expone estados, dominios y amenazas; borderRadius
+ * y las animaciones de acordeón completan el estilo compartido. No determina reglas de combate.
+ */
+
 import type { Config } from "tailwindcss";
 
 export default {

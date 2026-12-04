@@ -1,3 +1,7 @@
+/**
+ * Muestra estados y alcances del catálogo de sensores; al pulsar uno solicita al padre cambiar su estado.
+ */
+
 import { t as tr, translateText, useLanguage } from "@/lib/i18n";
 import { Sensor } from "@/lib/combatSystems";
 import { Radar, Eye, Radio, Waves, Antenna, Wifi } from "lucide-react";
@@ -17,11 +21,17 @@ const STATUS_COLOR = {
   offline: "text-destructive",
 };
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   sensors: Sensor[];
   onToggle: (id: string) => void;
 }
 
+/**
+ * Muestra estados y alcances del catálogo de sensores; al pulsar uno solicita al padre cambiar su estado.
+ */
 export function SensorsPanel({ sensors, onToggle }: Props) {
   useLanguage();
   return (

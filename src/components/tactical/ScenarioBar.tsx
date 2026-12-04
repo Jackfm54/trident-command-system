@@ -1,8 +1,15 @@
+/**
+ * Presenta escenarios y acciones de activar, detener, añadir contacto y clasificar; sus callbacks ejecutan la lógica en la consola padre.
+ */
+
 import { t as tr, translateText, useLanguage } from "@/lib/i18n";
 import { Scenario } from "@/types/tactical";
 import { Button } from "@/components/ui/button";
 import { Square, Plus, Brain } from "lucide-react";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   scenarios: Scenario[];
   activeId: string | null;
@@ -13,6 +20,9 @@ interface Props {
   running: boolean;
 }
 
+/**
+ * Presenta escenarios y acciones de activar, detener, añadir contacto y clasificar; sus callbacks ejecutan la lógica en la consola padre.
+ */
 export function ScenarioBar({
   scenarios,
   activeId,

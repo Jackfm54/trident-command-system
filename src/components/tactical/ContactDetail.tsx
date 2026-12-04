@@ -1,8 +1,15 @@
+/**
+ * Muestra el contacto seleccionado, sus métricas y acciones de clasificación, seguimiento, interferencia y enfrentamiento; las acciones se delegan al padre.
+ */
+
 import { t as tr, translateText, useLanguage } from "@/lib/i18n";
 import { Contact, CLASSIFICATION_META, DOMAIN_META } from "@/types/tactical";
 import { Button } from "@/components/ui/button";
 import { Crosshair, Shield, Zap, Brain, Loader2 } from "lucide-react";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   contact: Contact | null;
   onEngage?: (c: Contact) => void;
@@ -12,6 +19,9 @@ interface Props {
   classifying?: boolean;
 }
 
+/**
+ * Muestra el contacto seleccionado, sus métricas y acciones de clasificación, seguimiento, interferencia y enfrentamiento; las acciones se delegan al padre.
+ */
 export function ContactDetail({
   contact,
   onEngage,

@@ -1,8 +1,15 @@
+/**
+ * Lista contactos con símbolo, dominio, posición y estado de clasificación; notifica al padre la selección y las peticiones de IA.
+ */
+
 import { t as tr, translateText, useLanguage } from "@/lib/i18n";
 import { Contact, CLASSIFICATION_META, DOMAIN_META } from "@/types/tactical";
 import { Button } from "@/components/ui/button";
 import { Brain, Loader2 } from "lucide-react";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   contacts: Contact[];
   selectedId: string | null;
@@ -11,6 +18,9 @@ interface Props {
   classifyingId: string | null;
 }
 
+/**
+ * Lista contactos con símbolo, dominio, posición y estado de clasificación; notifica al padre la selección y las peticiones de IA.
+ */
 export function ContactList({
   contacts,
   selectedId,

@@ -1,3 +1,7 @@
+/**
+ * Puesto Maestro independiente de los buques: administra ejercicios, escenarios, formaciones y participantes. Mantiene el simulador central del teatro integrado mientras la pantalla está abierta y el ejercicio está running; guarda los daños antes de que las consolas los reflejen.
+ */
+
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { InstructorConsole } from "@/components/tactical/InstructorConsole";
 import {
@@ -53,6 +57,9 @@ import {
   Trash2,
 } from "lucide-react";
 
+/**
+ * Ejercicio compartido con estado, modo, teatro común opcional y fechas de inicio/finalización.
+ */
 type Exercise = {
   id: string;
   name: string;
@@ -63,6 +70,9 @@ type Exercise = {
   ended_at: string | null;
   created_at: string;
 };
+/**
+ * Buque participante: escenario, posición en NM desde el centro, recursos porcentuales, munición, contadores y fecha de actualización.
+ */
 type Unit = {
   id: string;
   exercise_id: string;
@@ -81,7 +91,13 @@ type Unit = {
   pos_x_nm: number;
   pos_y_nm: number;
 };
+/**
+ * Asignación persistida de usuario a buque y puesto; no contiene credenciales de inicio de sesión.
+ */
 type Member = { id: string; unit_id: string; user_id: string; station: string };
+/**
+ * Plantilla/escenario leído por el Maestro, con dominio, amenaza y filas de contactos configuradas.
+ */
 type Scn = {
   id: string;
   name: string;
@@ -90,6 +106,9 @@ type Scn = {
   threats: any;
   is_template: boolean;
 };
+/**
+ * Fila del constructor: plataforma, dominio, cantidad y marca hostile que indica si genera un atacante admitido.
+ */
 type ThreatRow = {
   platform: string;
   domain: Domain;
@@ -97,6 +116,9 @@ type ThreatRow = {
   hostile: boolean;
 };
 
+/**
+ * Etiquetas de puestos para informes y enlaces; sus claves coinciden con station guardado.
+ */
 const STATION_LABEL: Record<string, string> = {
   command: "Mando",
   aaw: "AAW",
@@ -104,6 +126,9 @@ const STATION_LABEL: Record<string, string> = {
   asw: "ASW",
   ew: "EW",
 };
+/**
+ * Etiquetas y clases de estado active/out_of_action/sunk para las tarjetas del Maestro.
+ */
 const STATUS_META: Record<string, { label: string; cls: string }> = {
   active: {
     label: "EN COMBATE",
@@ -119,6 +144,9 @@ const STATUS_META: Record<string, { label: string; cls: string }> = {
   },
 };
 
+/**
+ * Calcula y redondea derribos × 10 − impactos × 15 + casco × 0,5 − 50 si hundido; se usa para ordenar el informe y no modifica la unidad.
+ */
 export const unitScore = (u: Unit) =>
   Math.round(
     u.kills * 10 -
@@ -127,6 +155,9 @@ export const unitScore = (u: Unit) =>
       (u.status === "sunk" ? -50 : 0),
   );
 
+/**
+ * Devuelve una barra de porcentaje y su etiqueta; cambia el color por umbrales 70 y 40. No modifica ni calcula daños.
+ */
 function Bar({ v, label }: { v: number; label: string }) {
   useLanguage();
   const c =
@@ -147,6 +178,9 @@ function Bar({ v, label }: { v: number; label: string }) {
   );
 }
 
+/**
+ * Puesto Maestro independiente de los buques: administra ejercicios, escenarios, formaciones y participantes. Mantiene el simulador central del teatro integrado mientras la pantalla está abierta y el ejercicio está running; guarda los daños antes de que las consolas los reflejen.
+ */
 export default function Master() {
   useLanguage();
   const { user, displayName, signOut } = useAuth();
@@ -177,6 +211,7 @@ export default function Master() {
   const [seedTpl, setSeedTpl] = useState("");
   const [fleetContacts, setFleetContacts] = useState<Contact[]>([]);
   const fcRef = useRef<Contact[]>([]);
+  // Amenazas retiradas tras impacto: evita que reaparezcan durante consultas de respaldo.
   const resolvedImpactIdsRef = useRef<Set<string>>(new Set());
   const unitsRef = useRef<Unit[]>([]);
   const [raid, setRaid] = useState<{ platform: string; count: number }>({
@@ -200,6 +235,9 @@ export default function Master() {
 
   const ex = exercises.find((e) => e.id === exId) ?? null;
 
+  /**
+   * Consulta ejercicios del más reciente al más antiguo y actualiza la lista; selecciona el primero únicamente cuando no hay ejercicio elegido.
+   */
   const loadExercises = () =>
     supabase
       .from("exercises")
@@ -209,6 +247,9 @@ export default function Master() {
         setExercises((data ?? []) as Exercise[]);
         if (!exId && data?.length) setExId(data[0].id);
       });
+  /**
+   * Consulta escenarios is_template y los ordena por creación para los selectores y el constructor.
+   */
   const loadTemplates = () =>
     supabase
       .from("scenarios")
@@ -217,6 +258,9 @@ export default function Master() {
       .order("created_at")
       .then(({ data }) => setTemplates((data ?? []) as Scn[]));
 
+  /**
+   * Carga ejercicios, plantillas y nombres de perfiles al abrir el Puesto Maestro.
+   */
   useEffect(() => {
     loadExercises();
     loadTemplates();
@@ -231,8 +275,14 @@ export default function Master() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * Sigue buques y miembros del ejercicio por canal en vivo y consulta de respaldo cada tres segundos; elimina canal e intervalo al cambiar de ejercicio.
+   */
   useEffect(() => {
     if (!exId) return;
+    /**
+     * Carga buques del ejercicio elegido y después sus miembros; la usan la carga inicial, el canal en vivo y la consulta de respaldo.
+     */
     const load = async () => {
       const { data: u } = await supabase
         .from("exercise_units")
@@ -283,6 +333,9 @@ export default function Master() {
   }, [exId]);
 
   // Live picture: contact counts + combined event feed (poll every 4s)
+  /**
+   * Actualiza conteos y bitácora combinada cada cuatro segundos usando los escenarios de las unidades; vacía la vista si no hay escenarios.
+   */
   useEffect(() => {
     const scnIds = units.map((u) => u.scenario_id).filter(Boolean) as string[];
     if (!scnIds.length) {
@@ -290,6 +343,9 @@ export default function Master() {
       setContactCounts({});
       return;
     }
+    /**
+     * Consulta contactos y hasta 60 eventos de los escenarios de los buques; actualiza conteos por dominio/hostilidad y bitácora de flota. Se repite cada cuatro segundos.
+     */
     const tick = async () => {
       const [{ data: cs }, { data: ev }] = await Promise.all([
         supabase
@@ -319,11 +375,17 @@ export default function Master() {
     return () => window.clearInterval(id);
   }, [units.map((u) => u.scenario_id).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /**
+   * Construye un mapa de escenario a nombre de buque para las etiquetas de eventos; cuando varios buques comparten escenario la última unidad del mapa determina esa etiqueta.
+   */
   const unitByScenario = useMemo(
     () => Object.fromEntries(units.map((u) => [u.scenario_id, u.name])),
     [units],
   );
 
+  /**
+   * Valida nombre y sesión; crea primero un teatro común en modo integrado y luego el ejercicio. Selecciona el nuevo ejercicio y refresca la lista; comunica cualquier error de inserción.
+   */
   const createExercise = async () => {
     if (!newEx.trim() || !user) return;
     let scenario_id: string | null = null;
@@ -359,6 +421,9 @@ export default function Master() {
     toast.success(tr("Ejercicio creado"));
   };
 
+  /**
+   * Borra el ejercicio elegido y evita solicitudes simultáneas. Las relaciones en la base de datos eliminan buques, puestos y órdenes dependientes; si estaba seleccionado limpia la vista y pasa al siguiente ejercicio.
+   */
   const removeExercise = async (exercise: Exercise) => {
     if (deletingExercise) return;
     setDeletingExercise(true);
@@ -384,6 +449,9 @@ export default function Master() {
     toast.success(tr("Ejercicio {0} eliminado", exercise.name));
   };
 
+  /**
+   * Convierte marcación/distancia a x este e y norte y crea el buque. En integrado comparte el escenario común; en independiente crea un escenario propio basado en la plantilla elegida.
+   */
   const addUnit = async () => {
     if (!ex || !newUnit.name.trim())
       return toast.warning(tr("Escriba el nombre del buque"));
@@ -440,6 +508,9 @@ export default function Master() {
     toast.success(tr("Buque {0} añadido", newUnit.name));
   };
 
+  /**
+   * Retira la referencia de objetivo de sus contactos y elimina el buque. Las relaciones eliminan los puestos dependientes; actualiza la lista local y muestra errores si falla el borrado.
+   */
   const removeUnit = async (u: Unit) => {
     setToDelete(null);
     await supabase
@@ -455,6 +526,9 @@ export default function Master() {
     toast.success(tr("Buque {0} eliminado", u.name));
   };
 
+  /**
+   * Elimina la definición del escenario elegido y la retira de la lista de plantillas tras confirmar éxito; no inicia un nuevo ejercicio.
+   */
   const removeScenario = async (s: Scn) => {
     setToDeleteScn(null);
     const { error } = await supabase.from("scenarios").delete().eq("id", s.id);
@@ -463,6 +537,9 @@ export default function Master() {
     toast.success(tr("Escenario {0} eliminado", s.name));
   };
 
+  /**
+   * Cambia a running/ended, actualiza fechas y comunica start/end a los puestos. Antes de iniciar elimina amenazas hostiles attacking/engaged del intento anterior; al finalizar abre el informe.
+   */
   const setStatus = async (status: "running" | "ended") => {
     if (!ex || !user) return;
     if (status === "running") {
@@ -515,6 +592,9 @@ export default function Master() {
     loadExercises();
   };
 
+  /**
+   * Recibe buques objetivo, omite hundidos o sin escenario y guarda amenazas de la plataforma/cantidad elegidas. En integrado las posiciona alrededor de cada buque; en independiente usa su escenario local. Escribe bitácora y órdenes raid incluso sin consolas conectadas.
+   */
   const launchRaid = async (targets: Unit[]) => {
     if (!ex || !user) return;
     const live = targets.filter((u) => u.status !== "sunk" && u.scenario_id);
@@ -580,6 +660,9 @@ export default function Master() {
     toast.error(tr("Raid lanzado contra {0} buque(s)", live.length));
   };
 
+  /**
+   * Guarda primero la reparación completa y munición mediante unitRepairState, lee el resultado y actualiza la vista; solo después envía reset a las consolas. Así un buque sin operadores también queda reparado.
+   */
   const resetUnit = async (u: Unit) => {
     if (!ex || !user) return;
     const { data: repaired, error } = await supabase
@@ -607,6 +690,9 @@ export default function Master() {
     toast.success(tr("{0} reparado · en servicio", u.name));
   };
 
+  /**
+   * Valida nombre y al menos una fila de contactos, guarda una plantilla con autor y amenazas, limpia el formulario y recarga las plantillas.
+   */
   const saveScenario = async () => {
     if (!sb.name.trim()) return toast.warning(tr("Nombre del escenario"));
     if (!sbThreats.length)
@@ -635,6 +721,9 @@ export default function Master() {
     spacing: 3,
     axis: 0,
   });
+  /**
+   * Calcula posiciones según círculo, columna, línea, cuña, escalón o diamante. Usa el primer buque como guía, separación en NM y eje en grados, rota los desplazamientos y los guarda en cada unidad.
+   */
   const applyFormation = async () => {
     if (!units.length) return toast.warning(tr("Añada buques primero"));
     const { type, spacing: d, axis } = formation;
@@ -691,6 +780,9 @@ export default function Master() {
     toast.success(tr("Formación aplicada · {0} como guía", units[0].name));
   };
 
+  /**
+   * Reemplaza todos los contactos del teatro común por los de la plantilla o una cantidad aleatoria. Cuando una amenaza ataca y hay buques a flote, le asigna objetivo y posición alrededor de ese buque; registra la nueva siembra.
+   */
   const seedTheatre = async () => {
     if (!ex?.scenario_id) return;
     const tpl = templates.find((t) => t.id === seedTpl);
@@ -744,6 +836,9 @@ export default function Master() {
     toast.success(tr("Teatro común con {0} contactos", seeds.length));
   };
 
+  /**
+   * Recibe buque, marcación en grados y distancia en NM; convierte a coordenadas este/norte y guarda la nueva posición desde el centro del ejercicio.
+   */
   const moveUnit = async (u: Unit, bearing: number, dist: number) => {
     const b = (bearing * Math.PI) / 180;
     await supabase
@@ -753,6 +848,9 @@ export default function Master() {
   };
 
   // Integrated exercise: this station is the authoritative simulator of the common sea
+  /**
+   * Mantiene el teatro integrado: carga contactos y consulta cada tres segundos. Solo con estado running avanza cada 1,5 segundos, reasigna objetivos hundidos, elimina amenazas que impactan y persiste daños acumulados; guarda posiciones cada dos ticks. Al salir cancela consultas, canal y simulación.
+   */
   useEffect(() => {
     if (!ex || ex.mode !== "integrated" || !ex.scenario_id) {
       setFleetContacts([]);
@@ -760,6 +858,9 @@ export default function Master() {
     }
     const sid = ex.scenario_id;
     let alive = true;
+    /**
+     * Carga contactos del teatro común, descarta impactos ya resueltos y conserva las posiciones locales de pistas existentes. Actualiza la referencia y la pantalla para recuperar cambios aunque no llegue el canal en vivo.
+     */
     const loadTheatre = async () => {
       const { data } = await supabase
         .from("contacts")
@@ -955,10 +1056,19 @@ export default function Master() {
   }, [ex?.id, ex?.mode, ex?.scenario_id, ex?.status]);
 
   const ranking = [...units].sort((a, b) => unitScore(b) - unitScore(a));
+  /**
+   * Devuelve los miembros cuyo unit_id coincide con el buque recibido; se usa para ocupación y nombres de los puestos.
+   */
   const unitMembers = (uid: string) => members.filter((m) => m.unit_id === uid);
+  /**
+   * Devuelve true si updated_at tiene menos de 15 segundos de antigüedad. Es un indicador de actualización reciente, no una prueba de conectividad física.
+   */
   const fresh = (u: Unit) =>
     Date.now() - new Date(u.updated_at).getTime() < 15000;
 
+  /**
+   * Construye la invitación en la dirección actual con unit y station y la copia al portapapeles; si el navegador lo rechaza ofrece copiarla manualmente.
+   */
   const copyLink = (u: Unit, station: string) => {
     const url = `${window.location.origin}/?unit=${u.id}&station=${station}`;
     navigator.clipboard.writeText(url).then(
@@ -1561,6 +1671,9 @@ export default function Master() {
                         return toast.warning(
                           tr("Permita ventanas emergentes para imprimir"),
                         );
+                      /**
+                       * Escapa &, <, > y comillas antes de insertar texto de eventos o nombres en el HTML de impresión; devuelve texto, no marcado ejecutable.
+                       */
                       const esc = (s: string) =>
                         String(s ?? "").replace(
                           /[&<>"]/g,
@@ -1874,6 +1987,9 @@ export default function Master() {
   );
 }
 
+/**
+ * Inicializa marcación y distancia desde la posición del buque, permite editarlas y comunica los valores mediante onSave al pulsar Mover.
+ */
 function PosEditor({
   u,
   onSave,

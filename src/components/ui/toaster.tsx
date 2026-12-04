@@ -1,6 +1,16 @@
+/**
+ * Dibujo de la cola de avisos compartida · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import { useToast } from "@/hooks/use-toast";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 
+/**
+ * Lee useToast y dibuja su cola con título, descripción, acción y cierre dentro del proveedor Radix.
+ */
 export function Toaster() {
   const { toasts } = useToast();
 

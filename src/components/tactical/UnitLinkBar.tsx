@@ -1,3 +1,7 @@
+/**
+ * Permite elegir ejercicio, buque y puesto; guarda o elimina la membresía del usuario y comunica el enlace al padre.
+ */
+
 import { t as tr, useLanguage } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +15,13 @@ import {
 import { toast } from "sonner";
 import { Link2, Unlink } from "lucide-react";
 
+/**
+ * Enlace local de esta consola a un buque y puesto; la membresía y los permisos se comprueban en los datos compartidos.
+ */
 export type UnitLink = { unitId: string; station: string };
+/**
+ * Puestos disponibles y etiquetas; key permanece estable en enlaces y membresías aunque cambie el idioma.
+ */
 export const STATIONS = [
   { key: "command", label: "Mando · controla el buque completo" },
   { key: "aaw", label: "AAW · Antiaérea" },
@@ -20,6 +30,9 @@ export const STATIONS = [
   { key: "ew", label: "EW · Electrónica" },
 ];
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   userId: string;
   link: UnitLink | null;
@@ -28,6 +41,9 @@ interface Props {
   onLink: (l: UnitLink | null) => void;
 }
 
+/**
+ * Permite elegir ejercicio, buque y puesto; guarda o elimina la membresía del usuario y comunica el enlace al padre.
+ */
 export function UnitLinkBar({
   userId,
   link,
@@ -43,6 +59,9 @@ export function UnitLinkBar({
   const [unitId, setUnitId] = useState("");
   const [station, setStation] = useState("command");
 
+  /**
+   * Al abrir el diálogo carga ejercicios no finalizados y conserva una selección anterior si existe.
+   */
   useEffect(() => {
     if (!open) return;
     supabase
@@ -56,6 +75,9 @@ export function UnitLinkBar({
       });
   }, [open]);
 
+  /**
+   * Al elegir ejercicio consulta sus buques y selecciona inicialmente el primero; no es una suscripción en vivo.
+   */
   useEffect(() => {
     if (!exId) return;
     supabase
@@ -69,6 +91,9 @@ export function UnitLinkBar({
       });
   }, [exId]);
 
+  /**
+   * Valida buque y guarda por upsert la membresía de ese usuario y puesto. Solo tras éxito informa el enlace al padre y cierra el diálogo.
+   */
   const join = async () => {
     if (!unitId) return toast.warning(tr("Seleccione un buque"));
     const { error } = await supabase
@@ -83,6 +108,9 @@ export function UnitLinkBar({
     toast.success(tr("Consola enlazada al ejercicio"));
   };
 
+  /**
+   * Elimina la membresía del usuario en su buque si hay enlace y comunica null al padre para regresar al modo individual.
+   */
   const leave = async () => {
     if (link)
       await supabase

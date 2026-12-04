@@ -1,3 +1,7 @@
+/**
+ * Dibuja un PPI SVG centrado en ownName: contactos, rumbo, velocidad, estelas y alcance de armas. Convierte NM a coordenadas de dibujo; no procesa señales de radar reales.
+ */
+
 import { t as tr, useLanguage } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Contact, Domain, CLASSIFICATION_META } from "@/types/tactical";
@@ -5,6 +9,9 @@ import { Weapon } from "@/lib/combatSystems";
 import { Button } from "@/components/ui/button";
 import { ZoomIn, ZoomOut, Maximize2, Footprints } from "lucide-react";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   contacts: Contact[];
   selectedId?: string | null;
@@ -18,6 +25,9 @@ interface Props {
   ownName?: string;
 }
 
+/**
+ * Alcances de zoom en NM: 5, 10, 20, 40, 80 y 160; cambian la escala de dibujo, no el alcance de sensores.
+ */
 const RANGE_PRESETS = [5, 10, 20, 40, 80, 160];
 
 const WEAPON_RING_COLOR: Record<Domain, string> = {
@@ -27,6 +37,9 @@ const WEAPON_RING_COLOR: Record<Domain, string> = {
   electronic: "var(--domain-electronic)",
 };
 
+/**
+ * Dibuja un PPI SVG centrado en ownName: contactos, rumbo, velocidad, estelas y alcance de armas. Convierte NM a coordenadas de dibujo; no procesa señales de radar reales.
+ */
 export function TacticalRadar({
   contacts,
   selectedId,
@@ -57,6 +70,9 @@ export function TacticalRadar({
   const scale = 195 / rangeNm; // px per nm
 
   // Update trails every time contacts change
+  /**
+   * Actualiza las estelas con hasta 25 posiciones de dibujo por contacto y retira las pistas que ya no están; recalcula con cambios de alcance o dominio.
+   */
   useEffect(() => {
     const now = Date.now();
     const map = trailsRef.current;
@@ -95,11 +111,17 @@ export function TacticalRadar({
     return w.ammo > 0;
   });
 
+  /**
+   * Selecciona el alcance predefinido inmediatamente menor y lo comunica con onRangeChange; menos NM significa más detalle en el PPI.
+   */
   const zoomIn = () => {
     const idx = RANGE_PRESETS.findIndex((r) => r >= rangeNm);
     const nextIdx = Math.max(0, idx - 1);
     onRangeChange(RANGE_PRESETS[nextIdx]);
   };
+  /**
+   * Selecciona el alcance predefinido inmediatamente mayor, hasta 160 NM, y lo comunica con onRangeChange.
+   */
   const zoomOut = () => {
     const idx = RANGE_PRESETS.findIndex((r) => r >= rangeNm);
     const nextIdx = Math.min(

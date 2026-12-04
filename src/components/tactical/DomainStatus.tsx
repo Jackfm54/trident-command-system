@@ -1,10 +1,20 @@
+/**
+ * Cuenta contactos y hostiles por AAW, ASuW, ASW y EW y muestra alertas si hay hostiles.
+ */
+
 import { t as tr, translateText, useLanguage } from "@/lib/i18n";
 import { Contact, Domain, DOMAIN_META } from "@/types/tactical";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   contacts: Contact[];
 }
 
+/**
+ * Cuenta contactos y hostiles por AAW, ASuW, ASW y EW y muestra alertas si hay hostiles.
+ */
 export function DomainStatus({ contacts }: Props) {
   useLanguage();
   const counts: Record<Domain, { total: number; hostile: number }> = {

@@ -1,3 +1,7 @@
+/**
+ * Organiza las rutas y los proveedores comunes de consultas, avisos, idioma y sesión. La protección de pantallas complementa, pero no reemplaza, las reglas de acceso de la base de datos.
+ */
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -11,6 +15,9 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 
 const queryClient = new QueryClient();
 
+/**
+ * Protege una pantalla: espera sesión y roles, conserva invitaciones pendientes y redirige al acceso o a la consola si falta el permiso de instructor. Devuelve children cuando se cumplen las condiciones; los permisos de datos siguen comprobándose en el servicio.
+ */
 function Protected({ children, instructor }: { children: JSX.Element; instructor?: boolean }) {
   const { user, loading, isInstructor, rolesReady } = useAuth();
   const location = useLocation();
@@ -21,6 +28,9 @@ function Protected({ children, instructor }: { children: JSX.Element; instructor
   return children;
 }
 
+/**
+ * Devuelve el árbol principal con proveedores comunes y rutas. La ruta /master exige instructor y las direcciones desconocidas muestran NotFound.
+ */
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>

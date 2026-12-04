@@ -1,3 +1,7 @@
+/**
+ * Vista única del instructor: muestra todos los buques y amenazas desde el centro del ejercicio o desde una unidad elegida. Desplaza los contactos independientes por la posición de cada buque para reunirlos en un mismo marco.
+ */
+
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { t as tr, useLanguage } from "@/lib/i18n";
@@ -17,6 +21,9 @@ type U = {
   updated_at: string;
 };
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   integrated: boolean;
   units: U[];
@@ -26,7 +33,9 @@ interface Props {
 const DOMAINS: (Domain | "all")[] = ["all", "air", "surface", "subsurface", "electronic"];
 const DLABEL: Record<string, string> = { all: "Todas", air: "AAW", surface: "ASuW", subsurface: "ASW", electronic: "EW" };
 
-/** Instructor's own god's-eye console: not tied to any ship. */
+/**
+ * Vista única del instructor: muestra todos los buques y amenazas desde el centro del ejercicio o desde una unidad elegida. Desplaza los contactos independientes por la posición de cada buque para reunirlos en un mismo marco.
+ */
 export function InstructorConsole({ integrated, units, theatreContacts }: Props) {
   useLanguage();
   const [view, setView] = useState<string>("theatre");
@@ -36,9 +45,15 @@ export function InstructorConsole({ integrated, units, theatreContacts }: Props)
   const [indep, setIndep] = useState<Contact[]>([]);
   const scnKey = units.map((u) => u.scenario_id).filter(Boolean).join(",");
 
+  /**
+   * Solo en modo independiente carga contactos de los escenarios de los buques cada tres segundos; cancela el intervalo y evita respuestas tardías al cambiar.
+   */
   useEffect(() => {
     if (integrated || !scnKey) { setIndep([]); return; }
     let alive = true;
+    /**
+     * Consulta contactos de los escenarios independientes de los buques y actualiza indep solo mientras el efecto sigue activo.
+     */
     const load = async () => {
       const { data } = await supabase.from("contacts").select("*").in("scenario_id", scnKey.split(","));
       if (alive) setIndep((data ?? []) as Contact[]);
@@ -48,6 +63,9 @@ export function InstructorConsole({ integrated, units, theatreContacts }: Props)
     return () => { alive = false; window.clearInterval(id); };
   }, [integrated, scnKey]);
 
+  /**
+   * Reúne amenazas y buques en el marco del centro del ejercicio. Para escenarios independientes suma la posición de la unidad a cada contacto; las unidades se representan como contactos de flota solo para dibujar.
+   */
   const all = useMemo(() => {
     // Everything in the exercise centre frame
     const threats: Contact[] = integrated
@@ -75,6 +93,9 @@ export function InstructorConsole({ integrated, units, theatreContacts }: Props)
   }, [integrated, theatreContacts, indep, units]);
 
   const viewUnit = units.find((u) => u.id === view);
+  /**
+   * Si se eligió un buque, resta su posición a todas las pistas y omite su propio símbolo; si no, devuelve la vista completa del teatro.
+   */
   const shown = useMemo(() => {
     if (!viewUnit) return all;
     const ox = Number(viewUnit.pos_x_nm), oy = Number(viewUnit.pos_y_nm);
@@ -84,6 +105,9 @@ export function InstructorConsole({ integrated, units, theatreContacts }: Props)
   }, [all, viewUnit]);
 
   const hostiles = all.filter((c) => c.classification === "hostile").length;
+  /**
+   * Devuelve clases de estado activo/inactivo para los botones de vista y dominio; no cambia la selección por sí mismo.
+   */
   const btn = (on: boolean) => `text-[10px] font-mono uppercase px-2 py-1 border ${on ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-foreground"}`;
 
   return (

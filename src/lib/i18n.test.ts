@@ -1,3 +1,7 @@
+/**
+ * Pruebas de selección de idioma: verifican los tres idiomas admitidos, el valor alternativo español y la persistencia local.
+ */
+
 import { describe, expect, it } from "vitest";
 import { LANGUAGES, parseLanguage, setLanguage } from "./i18n";
 

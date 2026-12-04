@@ -1,12 +1,28 @@
+/**
+ * Contenido emergente anclado a un control · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Contenido emergente anclado a un control: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const Popover = PopoverPrimitive.Root;
 
+/**
+ * Dibuja o reexporta el control que abre/activa el contenido asociado.
+ */
 const PopoverTrigger = PopoverPrimitive.Trigger;
 
+/**
+ * Dibuja el contenido asociado con estilos y propiedades recibidas.
+ */
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>

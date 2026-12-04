@@ -1,12 +1,28 @@
+/**
+ * Información emergente al señalar · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Información emergente al señalar: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const HoverCard = HoverCardPrimitive.Root;
 
+/**
+ * Dibuja o reexporta el control que abre/activa el contenido asociado.
+ */
 const HoverCardTrigger = HoverCardPrimitive.Trigger;
 
+/**
+ * Dibuja el contenido asociado con estilos y propiedades recibidas.
+ */
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>

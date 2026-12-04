@@ -1,3 +1,7 @@
+/**
+ * Servicio HTTP de clasificación de contactos: recibe { contact } y devuelve { result }. Usa Gemini 3 Flash Preview por Lovable AI Gateway, no Llama ni YOLO reales. La clave privada se lee del entorno del servicio y nunca debe copiarse al navegador.
+ */
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -5,6 +9,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+/**
+ * Campos del contacto que admite la clasificación remota; métricas opcionales y notas describen el contexto enviado al modelo.
+ */
 interface ContactInput {
   track_id: string;
   domain: string;
@@ -17,10 +24,16 @@ interface ContactInput {
   notes?: string;
 }
 
+/**
+ * Atiende OPTIONS para CORS y solicitudes JSON de clasificación.
+ * Entrada: { contact } con track_id; salida: { result } o un error HTTP.
+ * El resultado se devuelve al navegador; este servicio no escribe contactos en la base de datos.
+ */
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    // Credencial privada solo del servicio; la interfaz del usuario nunca debe recibirla.
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
@@ -32,6 +45,7 @@ serve(async (req) => {
       });
     }
 
+    // Instrucciones y heurísticas de clasificación para el modelo remoto; no cargan Llama ni YOLO.
     const systemPrompt = `Eres el subsistema de fusión de datos e IA de un Sistema de Combate (TCM) embarcado en una fragata de la Armada Nacional de Colombia.
 Combinas inferencia tipo LLM (Llama) sobre parámetros cinemáticos/ESM con detección visual tipo YOLO sobre cámaras EO/IR.
 Clasifica el contacto en: friend, hostile, neutral, suspect, unknown.
@@ -54,6 +68,7 @@ Rumbo: ${contact.heading ?? "?"}°
 Firma ESM/EO: ${contact.signal_signature ?? "n/d"}
 Notas: ${contact.notes ?? "n/d"}`;
 
+    // Solicita un tool call JSON con clasificación, plataforma, confianza, razonamiento y recomendación.
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -94,6 +109,7 @@ Notas: ${contact.notes ?? "n/d"}`;
       }),
     });
 
+    // Propaga límites de uso (429), falta de créditos (402) y fallos del proveedor con errores HTTP.
     if (!response.ok) {
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit excedido. Reintente." }), {
@@ -116,6 +132,7 @@ Notas: ${contact.notes ?? "n/d"}`;
     }
 
     const data = await response.json();
+    // Extrae los argumentos JSON de la primera herramienta; no ejecuta acciones tácticas recomendadas.
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     const args = toolCall ? JSON.parse(toolCall.function.arguments) : null;
 

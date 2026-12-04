@@ -1,3 +1,10 @@
+/**
+ * Gráficos y leyendas de Recharts · controles reutilizables.
+ * Las props reciben valores, eventos y contenido del consumidor; forwardRef conserva la referencia
+ * al elemento final. Radix u otra biblioteca resuelve la interacción cuando está presente; este archivo
+ * aplica presentación común y no decide reglas tácticas ni guarda datos de ejercicios.
+ */
+
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
@@ -19,6 +26,9 @@ type ChartContextProps = {
 
 const ChartContext = React.createContext<ChartContextProps | null>(null);
 
+/**
+ * Devuelve la configuración compartida de las series; lanza error fuera de ChartContainer.
+ */
 function useChart() {
   const context = React.useContext(ChartContext);
 
@@ -29,6 +39,9 @@ function useChart() {
   return context;
 }
 
+/**
+ * Crea un identificador para el gráfico, comparte config y adapta sus dimensiones con ResponsiveContainer; incluye estilos de colores por serie.
+ */
 const ChartContainer = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
@@ -58,6 +71,9 @@ const ChartContainer = React.forwardRef<
 });
 ChartContainer.displayName = "Chart";
 
+/**
+ * Genera variables CSS de las series según config y tema claro/oscuro, dentro del gráfico identificado por id; devuelve null si no hay colores configurados.
+ */
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([_, config]) => config.theme || config.color);
 
@@ -87,8 +103,14 @@ ${colorConfig
   );
 };
 
+/**
+ * Gráficos y leyendas de Recharts: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
+/**
+ * Dibuja los valores del punto señalado solo cuando el tooltip está activo y tiene payload; aplica etiquetas, indicadores y formateadores de config.
+ */
 const ChartTooltipContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
@@ -120,6 +142,9 @@ const ChartTooltipContent = React.forwardRef<
   ) => {
     const { config } = useChart();
 
+    /**
+     * Deriva la etiqueta del punto señalado según payload/config y las opciones hideLabel y labelFormatter; devuelve null si no corresponde mostrarla.
+     */
     const tooltipLabel = React.useMemo(() => {
       if (hideLabel || !payload?.length) {
         return null;
@@ -225,8 +250,14 @@ const ChartTooltipContent = React.forwardRef<
 );
 ChartTooltipContent.displayName = "ChartTooltip";
 
+/**
+ * Gráficos y leyendas de Recharts: dibuja el control con estilos, propiedades y eventos del consumidor. No contiene reglas de combate.
+ */
 const ChartLegend = RechartsPrimitive.Legend;
 
+/**
+ * Dibuja la leyenda de series usando payload y config; permite ocultar iconos y ubicarla arriba o abajo, y devuelve null sin series.
+ */
 const ChartLegendContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> &
@@ -275,6 +306,9 @@ const ChartLegendContent = React.forwardRef<
 ChartLegendContent.displayName = "ChartLegend";
 
 // Helper to extract item config from a payload.
+/**
+ * Recibe config, payload desconocido y clave; valida el objeto y busca la configuración por clave directa o anidada. Devuelve la entrada encontrada o undefined.
+ */
 function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key: string) {
   if (typeof payload !== "object" || payload === null) {
     return undefined;

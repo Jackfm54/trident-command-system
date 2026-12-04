@@ -1,9 +1,17 @@
+/**
+ * TEMA Y ESTILOS DEL SISTEMA
+ * Define tokens semánticos, tipografías, superficies HUD, colores de guerra/clasificación
+ * y animaciones de radar y alerta. Los componentes deben referirse a estos tokens para
+ * mantener una presentación consistente. No contiene cálculos, permisos ni lógica de entrenamiento.
+ */
+
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Tokens: colores de superficies, recursos, dominios y amenazas usados por las clases semánticas. */
 @layer base {
   :root {
     /* Cyber tactical CIC — dark base */
@@ -87,6 +95,7 @@
   }
 }
 
+/* Base de todas las pantallas: bordes, fondo, cuadrícula y familias tipográficas. */
 @layer base {
   * {
     @apply border-border;
@@ -112,6 +121,7 @@
   }
 }
 
+/* Clases HUD: paneles, esquinas decorativas sin interacción, etiquetas y resplandor. */
 @layer components {
   .hud-panel {
     @apply relative bg-card/60 backdrop-blur-sm border border-border;
@@ -156,6 +166,7 @@
   .glow-red { text-shadow: 0 0 12px hsl(var(--destructive) / 0.8); }
 }
 
+/* Utilidades visuales que reutilizan los gradientes y sombras definidos arriba. */
 @layer utilities {
   .bg-gradient-amber { background: var(--gradient-amber); }
   .bg-gradient-cyan { background: var(--gradient-cyan); }
@@ -166,6 +177,7 @@
   .shadow-glow-red { box-shadow: var(--glow-red); }
 }
 
+/* Animaciones puramente visuales: barrido, pulsación de contactos, parpadeo y destello. */
 @keyframes scanline {
   0% { transform: translateY(-100%); }
   100% { transform: translateY(100%); }

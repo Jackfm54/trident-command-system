@@ -1,5 +1,12 @@
+/**
+ * Tipos y valores iniciales del buque, sensores y armas simulados. Las denominaciones representan equipos dentro del demostrador, no conexiones reales; los rótulos YOLO no implican que ese modelo esté ejecutándose.
+ */
+
 import { Domain } from "@/types/tactical";
 
+/**
+ * Sensor simulado con dominio(s), alcance nominal en NM, modo y estado; online/degraded participan en detección.
+ */
 export interface Sensor {
   id: string;
   name: string;
@@ -12,6 +19,9 @@ export interface Sensor {
   description: string;
 }
 
+/**
+ * Arma simulada: dominio, tipo, alcance NM, velocidad en nudos, pk en 0–1 y munición actual/máxima. No es una interfaz a armamento real.
+ */
 export interface Weapon {
   id: string;
   name: string;
@@ -19,13 +29,16 @@ export interface Weapon {
   domain: Domain;
   type: "missile" | "gun" | "torpedo" | "ciws" | "decoy" | "ew" | "rocket";
   range_nm: number;
-  speed_kts: number; // weapon speed for time-of-flight
-  pk: number; // probability of kill 0-1
+  speed_kts: number; // Velocidad simulada en nudos para estimar el tiempo de vuelo.
+  pk: number; // Probabilidad simulada de destruir el contacto, entre 0 y 1.
   ammo: number;
   max_ammo: number;
   description: string;
 }
 
+/**
+ * Recursos de casco, propulsión y energía en porcentajes, estado CMS y alerta white/yellow/red (condiciones III/II/I).
+ */
 export interface ShipSystem {
   hull_integrity: number; // 0-100
   propulsion: number;
@@ -34,6 +47,9 @@ export interface ShipSystem {
   alert_level: "yellow" | "white" | "red";
 }
 
+/**
+ * Catálogo inicial de sensores simulados; los alcances son valores del demostrador y no mediciones en vivo.
+ */
 export const INITIAL_SENSORS: Sensor[] = [
   {
     id: "spy",
@@ -114,6 +130,9 @@ export const INITIAL_SENSORS: Sensor[] = [
   },
 ];
 
+/**
+ * Catálogo inicial por dominio; range_nm, speed_kts, pk y munición gobiernan el entrenamiento simplificado.
+ */
 export const INITIAL_WEAPONS: Weapon[] = [
   // AAW
   { id: "barak8", name: "Barak-8 SAM", acronym: "LRSAM", domain: "air", type: "missile", range_nm: 38, speed_kts: 1300, pk: 0.85, ammo: 16, max_ammo: 16, description: "Misil SAM larga distancia. Doble pulso." },
@@ -137,6 +156,9 @@ export const INITIAL_WEAPONS: Weapon[] = [
   { id: "decoy_ew", name: "Señuelo Activo", acronym: "ANC", domain: "electronic", type: "decoy", range_nm: 4, speed_kts: 0, pk: 0.65, ammo: 8, max_ammo: 8, description: "Señuelo flotante de RF para deception de misiles." },
 ];
 
+/**
+ * Recursos iniciales al 100%, CMS nominal y condición amarilla; usado para iniciar o reparar el estado local.
+ */
 export const INITIAL_SHIP: ShipSystem = {
   hull_integrity: 100,
   propulsion: 100,
@@ -145,7 +167,9 @@ export const INITIAL_SHIP: ShipSystem = {
   alert_level: "yellow",
 };
 
-/** Persist a complete repair even when no console is connected. */
+/**
+ * Devuelve recursos completos, estado active, contadores cero y una copia de cada arma con munición máxima. No persiste por sí sola; resetUnit guarda este objeto antes de avisar a los puestos.
+ */
 export function unitRepairState() {
   return {
     hull_integrity: INITIAL_SHIP.hull_integrity,

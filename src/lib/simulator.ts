@@ -1,5 +1,12 @@
+/**
+ * Genera contactos aleatorios y los desplaza con cinemática simplificada para el demostrador. No recibe telemetría ni calcula física naval real.
+ */
+
 import { Contact, Domain } from "@/types/tactical";
 
+/**
+ * Prefijos de track_id por dominio; identifican pistas simuladas, no redes tácticas reales.
+ */
 const TRACK_PREFIXES: Record<Domain, string> = {
   air: "AIR",
   surface: "SUR",
@@ -7,6 +14,9 @@ const TRACK_PREFIXES: Record<Domain, string> = {
   electronic: "ELE",
 };
 
+/**
+ * Catálogo de plataformas por dominio para contactos aleatorios y el constructor de escenarios.
+ */
 export const PLATFORM_BY_DOMAIN: Record<Domain, string[]> = {
   air: ["fast-jet", "anti-ship-missile", "helo", "uav-recon", "uav-kamikaze", "loitering-munition", "patrol-aircraft"],
   surface: ["frigate", "patrol-boat", "fishing-vessel", "cargo-ship", "fast-attack-craft", "usv-recon", "usv-kamikaze"],
@@ -14,10 +24,16 @@ export const PLATFORM_BY_DOMAIN: Record<Domain, string[]> = {
   electronic: ["jammer", "radar-emitter", "comms-intercept", "deception-source", "drone-datalink"],
 };
 
+/**
+ * Devuelve un número aleatorio uniforme entre min y max para los contactos simulados.
+ */
 function rand(min: number, max: number) {
   return min + Math.random() * (max - min);
 }
 
+/**
+ * Genera una semilla unknown/tracking para scenarioId sin id ni fechas (los asigna el servicio). Favorece dominantDomain el 70% de las veces y varía plataforma, cinemática y posición; no guarda datos.
+ */
 export function generateRandomContact(scenarioId: string, dominantDomain?: Domain): Omit<Contact, "id" | "created_at" | "updated_at"> {
   const domains: Domain[] = ["air", "surface", "subsurface", "electronic"];
   const domain = dominantDomain && Math.random() < 0.7 ? dominantDomain : domains[Math.floor(Math.random() * 4)];
@@ -62,9 +78,12 @@ export function generateRandomContact(scenarioId: string, dominantDomain?: Domai
   };
 }
 
+/**
+ * Devuelve nueva distancia/marcación para un paso fijo de 1,5 segundos a rumbo y velocidad actuales; mantiene un mínimo de 0,5 NM para contactos ordinarios. Los atacantes usan otra función sin ese mínimo.
+ */
 export function advanceContact(c: Contact): Partial<Contact> {
   // crude kinematic update
-  const dt = 1 / 3600; // seconds -> hours? we update every ~1.5s
+  const dt = 1 / 3600; // Conversión de un segundo a horas; el paso siguiente la multiplica por 1,5.
   const dist = (c.speed_kts ?? 0) * dt * 1.5;
   const headingRad = ((c.heading ?? 0) * Math.PI) / 180;
   const dx = Math.sin(headingRad) * dist;

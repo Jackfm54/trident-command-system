@@ -1,3 +1,7 @@
+/**
+ * Consola de un buque: conecta puestos, carga contactos y ejecuta acciones de entrenamiento. En modo integrado el Maestro calcula el daño autoritativo y esta pantalla suaviza el movimiento; en independiente lo controla el Mando o el primer puesto conectado. No es un sistema de combate real.
+ */
+
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { t as tr, translateText, locale, useLanguage } from "@/lib/i18n";
 import logoAsset from "@/assets/poseidon.jpeg.asset.json";
@@ -47,6 +51,9 @@ import {
   ammoCost,
 } from "@/lib/combatEngine";
 
+/**
+ * Lee JSON de localStorage por key y devuelve fallback ante ausencia o error; no consulta datos compartidos.
+ */
 function load<T>(key: string, fallback: T): T {
   try {
     const v = localStorage.getItem(key);
@@ -57,6 +64,9 @@ function load<T>(key: string, fallback: T): T {
 }
 import { Activity, Radar, Anchor, Waves, Radio } from "lucide-react";
 
+/**
+ * Pestañas y dominios de la consola; ALL reúne todas las guerras sin cambiar los contactos guardados.
+ */
 const TAB_DOMAINS: {
   key: "ALL" | Domain;
   label: string;
@@ -69,6 +79,9 @@ const TAB_DOMAINS: {
   { key: "electronic", label: "EW · Electrónica", icon: Radio },
 ];
 
+/**
+ * Consola de un buque: conecta puestos, carga contactos y ejecuta acciones de entrenamiento. En modo integrado el Maestro calcula el daño autoritativo y esta pantalla suaviza el movimiento; en independiente lo controla el Mando o el primer puesto conectado. No es un sistema de combate real.
+ */
 const Index = () => {
   useLanguage();
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
@@ -106,7 +119,7 @@ const Index = () => {
   const [unitScenario, setUnitScenario] = useState<Scenario | null>(null);
   const [exerciseName, setExerciseName] = useState("");
   const [unitMembers, setUnitMembers] = useState<any[]>([]);
-  // Acting command = the "command" station, or (if none joined) the first station that joined the ship
+  // Mando actuante: puesto command o, si no existe, el primer miembro que ingresó al buque.
   const actingCommand =
     unitMembers.find((m) => m.station === "command") ?? unitMembers[0];
   const isCommand =
@@ -114,6 +127,7 @@ const Index = () => {
     (actingCommand
       ? actingCommand.user_id === user?.id
       : link.station === "command");
+  // Las referencias mantienen valores actuales dentro de temporizadores y callbacks de canales.
   const isCommandRef = useRef(isCommand);
   isCommandRef.current = isCommand;
   const fireRef = useRef<(w: Weapon, c: Contact, auto?: boolean) => void>(
@@ -151,12 +165,14 @@ const Index = () => {
   statsRef.current = stats;
   const simRef = useRef<number | null>(null);
   const contactsRef = useRef<Contact[]>([]);
+  // Identificadores ya llegados al blanco: impiden que la consulta de respaldo los dibuje de nuevo.
   const arrivedRef = useRef<Set<string>>(new Set());
   const displayRef = useRef<Contact[]>([]);
   const weaponsRef = useRef(weapons);
   const sensorsRef = useRef(sensors);
   const shipRef = useRef(ship);
   const autoRef = useRef(autoDefense);
+  // Pistas con un enfrentamiento pendiente; evita duplicar ataques desde la defensa automática.
   const engagedRef = useRef<Set<string>>(new Set());
   const endTrainingRef = useRef<(lost?: boolean) => void>(() => {});
   contactsRef.current = contacts;
@@ -165,20 +181,35 @@ const Index = () => {
   shipRef.current = ship;
   autoRef.current = autoDefense;
 
+  /**
+   * Guarda sensores en tcm.sensors cuando cambian; este respaldo es local a este navegador.
+   */
   useEffect(() => {
     localStorage.setItem("tcm.sensors", JSON.stringify(sensors));
   }, [sensors]);
+  /**
+   * Guarda el arsenal y munición en tcm.weapons cuando cambian.
+   */
   useEffect(() => {
     localStorage.setItem("tcm.weapons", JSON.stringify(weapons));
   }, [weapons]);
+  /**
+   * Guarda los recursos del buque en tcm.ship cuando cambian.
+   */
   useEffect(() => {
     localStorage.setItem("tcm.ship", JSON.stringify(ship));
   }, [ship]);
+  /**
+   * Guarda el enlace de buque/puesto en tcm.link para recuperarlo al volver.
+   */
   useEffect(() => {
     localStorage.setItem("tcm.link", JSON.stringify(link));
   }, [link]);
 
   // ===== Invite links: /?unit=<id>&station=<aaw|asuw|asw|ew|command> auto-join =====
+  /**
+   * Tras iniciar sesión procesa unit/station de la URL o tcm.pending, guarda membresía y limpia la invitación de la dirección.
+   */
   useEffect(() => {
     if (!user) return;
     const q = new URLSearchParams(
@@ -208,6 +239,9 @@ const Index = () => {
   }, [user?.id]);
 
   // ===== Exercise link: load unit, follow its scenario, sync state =====
+  /**
+   * Carga unidad, ejercicio y escenario y sigue cambios de unidad/órdenes. Los puestos subordinados reflejan estado compartido y los impactos ya aplicados no se descuentan dos veces; al salir retira el canal y bloquea respuestas tardías.
+   */
   useEffect(() => {
     if (!link) {
       setUnit(null);
@@ -407,11 +441,17 @@ const Index = () => {
   }, [link?.unitId, link?.station]);
 
   // Stations of my ship (to elect the acting command)
+  /**
+   * Carga y escucha miembros del buque, ordenados por ingreso; permite elegir Mando o el primer puesto como controlador de simulación independiente.
+   */
   useEffect(() => {
     if (!link) {
       setUnitMembers([]);
       return;
     }
+    /**
+     * Carga los miembros del buque ordenados por ingreso para elegir el Mando actuante.
+     */
     const load = () =>
       supabase
         .from("unit_members")
@@ -439,11 +479,17 @@ const Index = () => {
   }, [link?.unitId]);
 
   // Integrated exercise: follow every ship of the fleet (positions + status)
+  /**
+   * Carga toda la flota y escucha cambios; consulta además cada tres segundos como respaldo y limpia ambos mecanismos al cambiar de ejercicio.
+   */
   useEffect(() => {
     if (!exercise?.id) {
       setFleet([]);
       return;
     }
+    /**
+     * Consulta y actualiza la flota completa del ejercicio, con posiciones y recursos.
+     */
     const load = () =>
       supabase
         .from("exercise_units")
@@ -472,6 +518,9 @@ const Index = () => {
   }, [exercise?.id]);
 
   // Command station publishes ship state for the instructor and other stations
+  /**
+   * Mando publica recursos compartidos cada dos segundos. En integrado no escribe casco, daños ni estado operacional porque pertenecen al simulador del Maestro.
+   */
   useEffect(() => {
     if (!link || !isCommand) return;
     const id = window.setInterval(() => {
@@ -515,6 +564,9 @@ const Index = () => {
   }, [link?.unitId, isCommand]);
 
   // Load scenarios once
+  /**
+   * Carga una vez las plantillas visibles de escenarios para el selector.
+   */
   useEffect(() => {
     supabase
       .from("scenarios")
@@ -527,6 +579,9 @@ const Index = () => {
   }, []);
 
   // Load contacts + events when scenario changes; also subscribe realtime
+  /**
+   * Carga contactos y hasta 80 eventos del escenario; combina canal en vivo con consulta de contactos cada tres segundos y evita reintroducir amenazas ya llegadas al blanco.
+   */
   useEffect(() => {
     if (!activeScenario) {
       setContacts([]);
@@ -534,6 +589,9 @@ const Index = () => {
       return;
     }
     let alive = true;
+    /**
+     * Consulta los contactos del escenario y descarta los que ya llegaron a su blanco. Fusiona los registros con las posiciones locales para no interrumpir el movimiento entre actualizaciones; no altera datos después de desmontar el efecto.
+     */
     const loadContacts = async () => {
       const { data } = await supabase
         .from("contacts")
@@ -617,6 +675,9 @@ const Index = () => {
     };
   }, [activeScenario]);
 
+  /**
+   * Recibe el contacto y una marca local. Resta casco, propulsión y energía, suma impactos y detiene entrenamiento si el casco llega a cero; puede degradar sensores con daños fuertes. Cuando local es true elimina la amenaza y escribe la bitácora; en integrado el daño autoritativo viene del Maestro.
+   */
   const applyImpact = (
     c: {
       track_id: string;
@@ -683,6 +744,9 @@ const Index = () => {
   applyImpactRef.current = applyImpact;
 
   // Auto TEWA only in COND I; list must be expressed relative to own ship
+  /**
+   * Recibe contactos expresados desde el buque propio. Solo actúa con defensa automática habilitada, condición roja y casco positivo; toma hasta tres hostiles detectados, cercanos y no enfrentados y usa pickWeapon para disparar.
+   */
   const runAutoDefense = (list: Contact[]) => {
     if (!(
       autoRef.current &&
@@ -707,6 +771,9 @@ const Index = () => {
   };
 
   // Simulation loop — kinematics, attacker homing, impacts, auto-defense
+  /**
+   * Avanza cinemática cada 1,5 segundos. En integrado solo suaviza posiciones y oculta amenazas llegadas mientras Maestro resuelve daño; en independiente Mando aplica impactos y defensa automática. Retira el temporizador al salir.
+   */
   useEffect(() => {
     if (!activeScenario) {
       if (simRef.current) window.clearInterval(simRef.current);
@@ -805,6 +872,9 @@ const Index = () => {
   }, [activeScenario]);
 
   // Persist positions to backend so other consoles see movement
+  /**
+   * Publica posiciones solo desde Mando independiente: cada dos segundos con enlace o cada seis sin enlace. En integrado las guarda el Maestro.
+   */
   useEffect(() => {
     if (!activeScenario) return;
     const id = window.setInterval(
@@ -828,8 +898,14 @@ const Index = () => {
   }, [activeScenario, link]);
 
   // Training: spawn attack waves
+  /**
+   * Mientras hay entrenamiento crea oleadas y las repite con intervalo según dificultad; cancela el intervalo al detenerlo o cambiar de escenario.
+   */
   useEffect(() => {
     if (!training || !activeScenario) return;
+    /**
+     * Crea una oleada según dificultad si el buque conserva casco, la guarda en contacts y registra el raid. La ejecuta el temporizador de entrenamiento, no una entrada de sensores reales.
+     */
     const spawn = async () => {
       if (shipRef.current.hull_integrity <= 0) return;
       const wave = generateAttackWave(activeScenario, difficulty);
@@ -852,6 +928,9 @@ const Index = () => {
     return () => window.clearInterval(id);
   }, [training, activeScenario, difficulty]);
 
+  /**
+   * Recibe el identificador del escenario, borra sus contactos y eventos anteriores y crea contactos personalizados o aleatorios según dominio y amenaza. Registra la activación y restablece la selección; esta acción reemplaza el contenido previo de ese escenario.
+   */
   const activateScenario = async (id: string) => {
     setActiveScenario(id);
     setSelectedId(null);
@@ -928,6 +1007,9 @@ const Index = () => {
     toast.success(tr('Escenario "{0}" activado', translateText(scn?.name ?? "")));
   };
 
+  /**
+   * Elimina los contactos del escenario activo y desactiva la simulación local; no borra la definición del escenario.
+   */
   const stop = async () => {
     if (!activeScenario) return;
     await supabase.from("contacts").delete().eq("scenario_id", activeScenario);
@@ -935,6 +1017,9 @@ const Index = () => {
     toast.info(tr("Simulación detenida"));
   };
 
+  /**
+   * Genera y guarda un contacto aleatorio en el escenario activo, favoreciendo su dominio cuando procede, y añade un evento de detección.
+   */
   const addManualContact = async () => {
     if (!activeScenario) return;
     const scn = scenarios.find((s) => s.id === activeScenario);
@@ -954,6 +1039,9 @@ const Index = () => {
     });
   };
 
+  /**
+   * Envía la cinemática y firma del contacto a classify-contact. Guarda clasificación, plataforma, confianza y razonamiento recibidos y registra el evento; informa errores y libera el indicador de espera.
+   */
   const classify = async (c: Contact) => {
     setClassifyingId(c.id);
     try {
@@ -1002,11 +1090,17 @@ const Index = () => {
     }
   };
 
+  /**
+   * Conserva el contacto elegido y abre la ventana de selección de arma; todavía no consume munición.
+   */
   const openEngage = (c: Contact) => {
     setEngageContact(c);
     setEngageOpen(true);
   };
 
+  /**
+   * Recibe arma, contacto y auto opcional. Bloquea fuego de un buque perdido, contra flota propia o sin munición; descuenta munición, marca engaged y registra el disparo. Resuelve impacto o fallo al azar con pk tras una espera de 800 a 4000 ms derivada del tiempo de vuelo, no en tiempo físico real; avisa al Mando si dispara un puesto subordinado.
+   */
   const fireWeapon = async (w: Weapon, c: Contact, auto = false) => {
     setEngageOpen(false);
     if (shipRef.current.hull_integrity <= 0) {
@@ -1025,6 +1119,9 @@ const Index = () => {
     }
     const prevStatus = c.status;
     setStats((s) => ({ ...s, shots: s.shots + 1 }));
+    /**
+     * Comunica al Mando un disparo ya ejecutado o un derribo desde un puesto subordinado mediante exercise_commands. No emite órdenes si esta consola ya es Mando o no tiene enlace.
+     */
     const notify = (type: "fire" | "kill", payload: any) => {
       if (isCommandRef.current || !link || !unit) return;
       supabase
@@ -1116,6 +1213,9 @@ const Index = () => {
     );
   };
 
+  /**
+   * Desactiva entrenamiento y defensa automática, retira solo contactos marcados ENTRENAMIENTO y registra si el cierre ocurrió por pérdida del buque.
+   */
   const endTraining = (lost = false) => {
     setTraining(false);
     setAutoDefense(false);
@@ -1147,6 +1247,9 @@ const Index = () => {
   };
   endTrainingRef.current = endTraining;
 
+  /**
+   * Restaura armas, sensores y recursos locales a sus valores iniciales y reinicia estadísticas; conserva la alerta y el estado CMS actuales. La reparación autoritativa del instructor se guarda mediante resetUnit.
+   */
   const rearm = () => {
     setWeapons(INITIAL_WEAPONS);
     setSensors(INITIAL_SENSORS);
@@ -1165,7 +1268,10 @@ const Index = () => {
   };
   rearmRef.current = rearm;
 
-  // Any station may request fire; the command station executes it so ammo stays consistent
+  // El puesto dispara directamente en su dominio; fireWeapon avisa al Mando para compartir el consumo.
+  /**
+   * Si es Mando, llama directamente a fireWeapon. En otro puesto comprueba que el arma corresponda a su especialidad y también ejecuta el fuego directamente; fireWeapon notifica al Mando para mantener la munición compartida.
+   */
   const requestFire = async (w: Weapon, c: Contact) => {
     if (isCommand) return fireWeapon(w, c);
     const myDomain =
@@ -1184,6 +1290,9 @@ const Index = () => {
     fireWeapon(w, c);
   };
 
+  /**
+   * Alterna tracking/shadow en el contacto y guarda el cambio con su evento de bitácora; no modifica el rumbo.
+   */
   const shadow = async (c: Contact) => {
     const next = c.status === "shadow" ? "tracking" : "shadow";
     await supabase.from("contacts").update({ status: next }).eq("id", c.id);
@@ -1205,6 +1314,9 @@ const Index = () => {
     );
   };
 
+  /**
+   * Solo acepta dominios aéreo o electrónico. Registra interferencia y simula su efecto reduciendo velocidad al 60%, desviando rumbo 45 grados y marcando jammed; no emite interferencia real.
+   */
   const jam = async (c: Contact) => {
     if (c.domain !== "electronic" && c.domain !== "air") {
       toast.warning(tr("JAM solo aplica a emisores aéreos/electrónicos"));
@@ -1230,6 +1342,9 @@ const Index = () => {
     toast.success(tr("Jamming activo sobre {0}", c.track_id));
   };
 
+  /**
+   * Clasifica de forma secuencial los contactos unknown usando classify; si no hay pendientes solo muestra un aviso.
+   */
   const classifyAll = async () => {
     const unknowns = contacts.filter((c) => c.classification === "unknown");
     if (unknowns.length === 0) {
@@ -1242,6 +1357,9 @@ const Index = () => {
     }
   };
 
+  /**
+   * Recibe un identificador y alterna online/standby; un sensor degradado o apagado vuelve a online. Modifica el estado local usado por la detección simulada.
+   */
   const toggleSensor = (id: string) => {
     setSensors((ss) =>
       ss.map((s) => {
@@ -1254,6 +1372,9 @@ const Index = () => {
     );
   };
 
+  /**
+   * Recibe white/yellow/red y el origen opcional de la orden. Un puesto subordinado actualiza su pantalla, ordena la condición al Mando y la guarda en la unidad; Mando ajusta también el CMS y escribe la bitácora, evitando repetir una condición recibida.
+   */
   const setAlertLevel = async (
     lvl: ShipSystem["alert_level"],
     fromStation = false,
@@ -1309,6 +1430,9 @@ const Index = () => {
   const [showWeaponRings, setShowWeaponRings] = useState(true);
   const [viewMode, setViewMode] = useState<"ppi" | "chart">("ppi");
 
+  /**
+   * Construye los contactos para dibujar: en integrado reexpresa las amenazas respecto al buque propio y añade otros buques como contactos amigos, incluidos los hundidos. No inserta estas representaciones de flota en la tabla contacts.
+   */
   const displayContacts = useMemo<Contact[]>(() => {
     if (!link || !fleet.length) return contacts;
     const { x, y } = {
@@ -1365,6 +1489,9 @@ const Index = () => {
     exercise?.scenario_id,
   ]);
   displayRef.current = displayContacts;
+  /**
+   * Deriva los contactos detectables por los sensores y mantiene siempre las unidades de flota y hundidas visibles; no modifica las pistas guardadas.
+   */
   const visibleContacts = useMemo(
     () =>
       displayContacts.filter(
@@ -1373,6 +1500,9 @@ const Index = () => {
       ),
     [displayContacts, sensors],
   );
+  /**
+   * Busca el contacto visible con selectedId y devuelve null si ya no aparece.
+   */
   const selected = useMemo(
     () => visibleContacts.find((c) => c.id === selectedId) ?? null,
     [visibleContacts, selectedId],

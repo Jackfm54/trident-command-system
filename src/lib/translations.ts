@@ -1,3 +1,12 @@
+/**
+ * CATÁLOGO DE PRESENTACIÓN ES / EN / FR
+ * Cada clave es el texto fuente español (o un identificador de sistema); en y fr contienen
+ * su traducción. i18n.ts consulta este objeto y mantiene el español si falta una entrada.
+ * Los marcadores {0}, {1}, etc. deben conservarse en ambas versiones para interpolar valores.
+ * Las claves no cambian nombres personalizados, roles, plataformas ni datos almacenados.
+ * Este archivo contiene datos, no funciones de traducción ni llamadas de red.
+ */
+
 export const translations: Record<string, { en: string; fr: string }> = {
   "Consola del instructor · visión del ejercicio": { en: "Instructor console · exercise picture", fr: "Console instructeur · vue de l'exercice" },
   "Teatro completo": { en: "Full theatre", fr: "Théâtre complet" },

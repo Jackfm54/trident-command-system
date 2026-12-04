@@ -1,3 +1,9 @@
+/**
+ * Configura las pruebas de la aplicación: jsdom simula el navegador, setup.ts prepara
+ * las utilidades DOM y include encuentra pruebas junto al código. El alias @/ coincide
+ * con Vite para que los mismos imports funcionen dentro y fuera de las pruebas.
+ */
+
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";

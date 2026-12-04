@@ -1,3 +1,9 @@
+/**
+ * Reglas de revisión estática para JavaScript/TypeScript y React.
+ * Ignora dist, reconoce globals del navegador y comprueba el uso de hooks y las
+ * exportaciones compatibles con recarga en desarrollo; no ejecuta el entrenamiento.
+ */
+
 import js from "@eslint/js";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";

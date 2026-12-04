@@ -1,3 +1,7 @@
+/**
+ * Ventana de selección de arma contra un contacto; muestra disponibilidad, alcance y tiempo de vuelo. El disparo se comunica mediante onFire, no se resuelve aquí.
+ */
+
 import { t as tr, translateText, useLanguage } from "@/lib/i18n";
 import { useMemo } from "react";
 import { Contact, CLASSIFICATION_META } from "@/types/tactical";
@@ -12,6 +16,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Crosshair, Rocket } from "lucide-react";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   open: boolean;
   contact: Contact | null;
@@ -20,6 +27,9 @@ interface Props {
   onFire: (w: Weapon, c: Contact) => void;
 }
 
+/**
+ * Ventana de selección de arma contra un contacto; muestra disponibilidad, alcance y tiempo de vuelo. El disparo se comunica mediante onFire, no se resuelve aquí.
+ */
 export function EngagementDialog({
   open,
   contact,
@@ -28,6 +38,9 @@ export function EngagementDialog({
   onFire,
 }: Props) {
   useLanguage();
+  /**
+   * Deriva un arma candidata entre las del dominio del contacto que tienen munición y alcance suficiente. Usa el comparador local de pk y ajuste de alcance; no dispara ni reemplaza pickWeapon de la defensa automática.
+   */
   const recommended = useMemo(() => {
     if (!contact) return null;
     const valid = weapons.filter(

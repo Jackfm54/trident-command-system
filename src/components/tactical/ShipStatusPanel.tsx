@@ -1,3 +1,7 @@
+/**
+ * Presenta integridad, propulsión, energía y condición I/II/III; el cambio de alerta se delega en onAlertChange.
+ */
+
 import { t as tr, useLanguage } from "@/lib/i18n";
 import { ShipSystem } from "@/lib/combatSystems";
 import { Anchor, Battery, Cpu, Heart } from "lucide-react";
@@ -8,11 +12,17 @@ const ALERT_BG = {
   red: "bg-destructive text-destructive-foreground shadow-glow-red animate-blink-alert",
 };
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   ship: ShipSystem;
   onAlertChange: (a: ShipSystem["alert_level"]) => void;
 }
 
+/**
+ * Devuelve una barra de porcentaje y su etiqueta; cambia el color por umbrales 70 y 40. No modifica ni calcula daños.
+ */
 function Bar({
   label,
   value,
@@ -47,6 +57,9 @@ function Bar({
   );
 }
 
+/**
+ * Presenta integridad, propulsión, energía y condición I/II/III; el cambio de alerta se delega en onAlertChange.
+ */
 export function ShipStatusPanel({ ship, onAlertChange }: Props) {
   useLanguage();
   return (

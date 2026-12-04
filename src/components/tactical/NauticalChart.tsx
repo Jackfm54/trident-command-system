@@ -1,3 +1,7 @@
+/**
+ * Carta con contactos, vectores y coberturas simuladas alrededor de una posición fija frente a Cartagena. Las teselas proceden de OpenStreetMap y necesitan conexión; no es una carta oficial de navegación.
+ */
+
 import { t as tr, useLanguage } from "@/lib/i18n";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -15,6 +19,9 @@ import "leaflet/dist/leaflet.css";
 import { Contact, CLASSIFICATION_META, Domain } from "@/types/tactical";
 import { Weapon } from "@/lib/combatSystems";
 
+/**
+ * Contrato del componente: los datos recibidos determinan lo mostrado y los callbacks on... notifican acciones al consumidor; las propiedades opcionales pueden omitirse.
+ */
 interface Props {
   contacts: Contact[];
   selectedId?: string | null;
@@ -26,9 +33,15 @@ interface Props {
 }
 
 // Own ship anchored off Cartagena, Colombia
+/**
+ * Posición geográfica fija de referencia frente a Cartagena: [10.55, -75.85]; no representa GPS en vivo.
+ */
 const SHIP: [number, number] = [10.55, -75.85];
 
 // Convert bearing+range from ship to lat/lon (great-circle approx)
+/**
+ * Recibe latitud/longitud en grados, marcación y distancia en NM. Calcula el punto geográfico de destino sobre una esfera de radio 3440,065 NM y devuelve [latitud, longitud].
+ */
 function destination(
   lat: number,
   lon: number,
@@ -69,6 +82,9 @@ const CLASS_HEX: Record<string, string> = {
   assumed_friend: "#16a34a",
 };
 
+/**
+ * Crea un L.divIcon con un círculo HTML para el buque propio y su anclaje en el mapa; no crea una ilustración SVG ni consulta datos.
+ */
 function ShipIcon() {
   return L.divIcon({
     className: "",
@@ -78,6 +94,9 @@ function ShipIcon() {
   });
 }
 
+/**
+ * Crea un L.divIcon HTML con símbolo, color y tamaño según hostilidad; devuelve el marcador para Leaflet.
+ */
 function ContactIcon(symbol: string, color: string, hostile: boolean) {
   return L.divIcon({
     className: "",
@@ -87,6 +106,9 @@ function ContactIcon(symbol: string, color: string, hostile: boolean) {
   });
 }
 
+/**
+ * Ajusta una sola vez los límites del mapa para incluir buque, contactos y alcance máximo visible; después deja que el usuario mueva el mapa libremente.
+ */
 function FitOnce({
   contacts,
   weaponMaxNm,
@@ -96,6 +118,9 @@ function FitOnce({
 }) {
   const map = useMap();
   const did = useRef(false);
+  /**
+   * FitOnce encuadra una única vez todos los contactos y las coberturas; después conserva el encuadre que el usuario elija.
+   */
   useEffect(() => {
     if (did.current) return;
     const pts: [number, number][] = [SHIP];
@@ -116,6 +141,9 @@ function FitOnce({
   return null;
 }
 
+/**
+ * Carta con contactos, vectores y coberturas simuladas alrededor de una posición fija frente a Cartagena. Las teselas proceden de OpenStreetMap y necesitan conexión; no es una carta oficial de navegación.
+ */
 export function NauticalChart({
   contacts,
   selectedId,
@@ -129,6 +157,9 @@ export function NauticalChart({
   const [localShowRings, setLocalShowRings] = useState(showWeaponRingsProp);
   const showWeaponRings = localShowRings;
 
+  /**
+   * Memoiza contactos del dominio seleccionado, conservando flota y hundidos; filtra la presentación, no la tabla de contactos.
+   */
   const filtered = useMemo(
     () =>
       contacts.filter(
@@ -149,6 +180,9 @@ export function NauticalChart({
       (filterDomain === "all" || w.domain === filterDomain),
   );
 
+  /**
+   * Calcula el mayor alcance de armas con munición que no sean señuelos; se usa para encuadrar las coberturas iniciales.
+   */
   const weaponMaxNm = useMemo(
     () =>
       (weapons ?? [])
